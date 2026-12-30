@@ -73,6 +73,7 @@ export interface Category {
   image?: string;
   imageUrl?: string;
   icon?: string;
+  productCount?: number;
   parentId?: string | null;
   children?: Category[];
 }

@@ -35,6 +35,7 @@ import { DiagonalBackdrop } from '@/components/ui/DiagonalBackdrop';
 import { EmptyView, ErrorView, LoadingView } from '@/components/ui/StateViews';
 import { HomeStory } from '@/types/api.types';
 import { colors, fonts, radii, spacing } from '@/theme/tokens';
+import { toPersianDigits } from '@/utils/format';
 import { resolveMediaUrl } from '@/utils/media';
 
 export default function HomeScreen() {
@@ -379,67 +380,121 @@ export default function HomeScreen() {
               </View>
             ) : null}
 
-            {/* Floating Category Icon Tiles (Figma style) */}
+            {/* Riderex Garage Categories Cards */}
             {categories.length > 0 ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.tilesRow}
-              >
-                <Pressable
-                  onPress={() => setSelectedCategory(undefined)}
-                  style={[
-                    styles.categoryTile,
-                    !selectedCategory && styles.categoryTileActive,
-                  ]}
-                >
-                  <Layers
-                    color={!selectedCategory ? colors.textOnPrimary : colors.textSecondary}
-                    size={20}
-                  />
-                  <AppText
-                    weight={!selectedCategory ? 'bold' : 'medium'}
-                    color={!selectedCategory ? colors.textOnPrimary : colors.textSecondary}
-                    style={styles.tileText}
-                  >
-                    همه
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <AppText weight="bold" style={styles.sectionTitle}>
+                    دسته‌بندی‌ها
                   </AppText>
-                </Pressable>
-
-                {categories.map((cat) => {
-                  const slug = cat.slug || cat.id;
-                  const active = selectedCategory === slug;
-                  const img = resolveMediaUrl(cat.imageUrl || cat.image);
-                  return (
+                  {selectedCategory ? (
                     <Pressable
-                      key={cat.id}
-                      onPress={() => setSelectedCategory(active ? undefined : slug)}
-                      style={[styles.categoryTile, active && styles.categoryTileActive]}
+                      onPress={() => setSelectedCategory(undefined)}
+                      style={styles.seeAllBtn}
                     >
-                      {img ? (
-                        <Image
-                          source={{ uri: img }}
-                          style={styles.tileImage}
-                          contentFit="cover"
-                        />
-                      ) : (
-                        <Layers
-                          color={active ? colors.textOnPrimary : colors.textSecondary}
-                          size={20}
-                        />
-                      )}
-                      <AppText
-                        weight={active ? 'bold' : 'medium'}
-                        color={active ? colors.textOnPrimary : colors.textSecondary}
-                        style={styles.tileText}
-                        numberOfLines={1}
-                      >
-                        {cat.name || cat.title}
+                      <AppText weight="medium" color={colors.primary} style={styles.seeAllText}>
+                        نمایش همه
                       </AppText>
                     </Pressable>
-                  );
-                })}
-              </ScrollView>
+                  ) : (
+                    <Pressable
+                      onPress={() => router.push('/(tabs)/categories')}
+                      style={styles.seeAllBtn}
+                    >
+                      <AppText weight="medium" color={colors.primary} style={styles.seeAllText}>
+                        همه دسته‌ها
+                      </AppText>
+                      <ChevronLeft color={colors.primary} size={16} />
+                    </Pressable>
+                  )}
+                </View>
+
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.garageRow}
+                >
+                  {categories.map((cat, idx) => {
+                    const slug = cat.slug || cat.id;
+                    const active = selectedCategory === slug;
+                    const img = resolveMediaUrl(cat.imageUrl || cat.image);
+                    const catName = cat.name || cat.title || 'دسته‌بندی';
+                    const numLabel = String(idx + 1).padStart(2, '0');
+
+                    return (
+                      <Pressable
+                        key={cat.id}
+                        onPress={() => setSelectedCategory(active ? undefined : slug)}
+                        style={({ pressed }) => [
+                          styles.garageCard,
+                          active && styles.garageCardActive,
+                          pressed && { opacity: 0.9 },
+                        ]}
+                      >
+                        <View style={styles.garageMediaBox}>
+                          {img ? (
+                            <Image
+                              source={{ uri: img }}
+                              style={styles.garageImg}
+                              contentFit="cover"
+                            />
+                          ) : (
+                            <View style={styles.garageImgFallback}>
+                              <Layers color="rgba(255,255,255,0.22)" size={32} />
+                            </View>
+                          )}
+
+                          <View style={styles.garageBottomFade} pointerEvents="none">
+                            <Svg width="100%" height="100%" preserveAspectRatio="none">
+                              <Defs>
+                                <SvgLinearGradient id={`gFade-${cat.id}`} x1="0" y1="0" x2="0" y2="1">
+                                  <Stop offset="0" stopColor="#0E1016" stopOpacity="0" />
+                                  <Stop offset="1" stopColor="#0E1016" stopOpacity="1" />
+                                </SvgLinearGradient>
+                              </Defs>
+                              <Rect width="100%" height="100%" fill={`url(#gFade-${cat.id})`} />
+                            </Svg>
+                          </View>
+
+                          <AppText weight="extraBold" style={styles.garageNumber}>
+                            {numLabel}
+                          </AppText>
+                        </View>
+
+                        <View style={[styles.garageCaption, active && styles.garageCaptionActive]}>
+                          <View>
+                            <AppText color={colors.textSecondary} style={styles.garageSub} numberOfLines={1}>
+                              {catName} باکیفیت و اصل
+                            </AppText>
+                            <AppText weight="extraBold" style={styles.garageTitle} numberOfLines={1}>
+                              {catName}
+                            </AppText>
+                          </View>
+
+                          <View style={styles.garageFooter}>
+                            <View style={styles.garageCountPill}>
+                              <AppText weight="bold" color="#FF4D5A" style={styles.garageCountNum}>
+                                {toPersianDigits(cat.productCount ?? 0)}
+                              </AppText>
+                              <AppText color={colors.textSecondary} style={styles.garageCountLabel}>
+                                محصول
+                              </AppText>
+                            </View>
+
+                            <View style={[styles.garageArrowPill, active && styles.garageArrowPillActive]}>
+                              <ArrowLeft
+                                color={active ? '#FFFFFF' : '#FF6B76'}
+                                size={13}
+                                strokeWidth={2.3}
+                              />
+                            </View>
+                          </View>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
             ) : null}
 
             {/* Website Stories Carousel */}
@@ -934,40 +989,109 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tilesRow: {
+  garageRow: {
     paddingHorizontal: spacing.lg,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
-  categoryTile: {
-    minWidth: 74,
-    height: 68,
-    paddingHorizontal: spacing.sm,
+  garageCard: {
+    width: 162,
     borderRadius: radii.lg,
-    backgroundColor: colors.surface,
+    overflow: 'hidden',
+    backgroundColor: '#0E1016',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.10)',
+  },
+  garageCardActive: {
+    borderColor: colors.primary,
+  },
+  garageMediaBox: {
+    aspectRatio: 4 / 3,
+    width: '100%',
+    backgroundColor: '#0A0A0A',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  garageImg: {
+    width: '100%',
+    height: '100%',
+  },
+  garageImgFallback: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    backgroundColor: '#13161F',
   },
-  categoryTileActive: {
+  garageBottomFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 36,
+  },
+  garageNumber: {
+    position: 'absolute',
+    top: 8,
+    right: 10,
+    fontSize: 22,
+    lineHeight: 24,
+    color: 'rgba(217, 4, 22, 0.62)',
+    letterSpacing: -1,
+  },
+  garageCaption: {
+    padding: spacing.sm,
+    backgroundColor: '#0E1016',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    gap: spacing.sm,
+  },
+  garageCaptionActive: {
+    borderTopColor: 'rgba(217, 4, 22, 0.35)',
+  },
+  garageSub: {
+    fontSize: 10,
+  },
+  garageTitle: {
+    fontSize: 13,
+    marginTop: 1,
+  },
+  garageFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.07)',
+  },
+  garageCountPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.10)',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radii.full,
+  },
+  garageCountNum: {
+    fontSize: 10,
+  },
+  garageCountLabel: {
+    fontSize: 10,
+  },
+  garageArrowPill: {
+    width: 26,
+    height: 22,
+    borderRadius: radii.full,
+    backgroundColor: 'rgba(217, 4, 22, 0.20)',
+    borderWidth: 1,
+    borderColor: 'rgba(217, 4, 22, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  garageArrowPillActive: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  tileImage: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-  },
-  tileText: {
-    fontSize: 11,
-    maxWidth: 76,
-    textAlign: 'center',
   },
   section: {
     gap: spacing.md,
