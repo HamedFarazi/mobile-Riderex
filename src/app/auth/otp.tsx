@@ -11,7 +11,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { toast } from 'sonner-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { AlertBanner } from '@/components/ui/AlertBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -27,7 +26,6 @@ export default function OtpVerifyScreen() {
   const { phone = '' } = useLocalSearchParams<{ phone: string }>();
   const [code, setCode] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
 
@@ -42,10 +40,9 @@ export default function OtpVerifyScreen() {
   }, [secondsLeft]);
 
   const handleVerify = async () => {
-    setError(null);
     const cleanCode = toLatinDigits(code).trim();
     if (cleanCode.length < 4) {
-      setError('کد تایید را کامل وارد کنید.');
+      toast.error('کد تایید را کامل وارد کنید.');
       return;
     }
 
@@ -56,9 +53,7 @@ export default function OtpVerifyScreen() {
       toast.success('خوش آمدید');
       router.replace('/(tabs)/profile');
     } catch (err) {
-      const msg = getApiErrorMessage(err);
-      setError(msg);
-      toast.error(msg);
+      toast.error(getApiErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -66,16 +61,13 @@ export default function OtpVerifyScreen() {
 
   const handleResend = async () => {
     if (secondsLeft > 0 || resending) return;
-    setError(null);
     setResending(true);
     try {
       await authApi.sendOtp(phone);
       setSecondsLeft(RESEND_SECONDS);
       toast.success('کد تایید مجدداً ارسال شد');
     } catch (err) {
-      const msg = getApiErrorMessage(err);
-      setError(msg);
-      toast.error(msg);
+      toast.error(getApiErrorMessage(err));
     } finally {
       setResending(false);
     }
@@ -109,16 +101,9 @@ export default function OtpVerifyScreen() {
             ltr
             maxLength={6}
             value={code}
-            onChangeText={(val) => {
-              setCode(val);
-              if (error) setError(null);
-            }}
+            onChangeText={setCode}
             style={styles.otpInput}
           />
-
-          {error ? (
-            <AlertBanner message={error} onDismiss={() => setError(null)} />
-          ) : null}
 
           <Button title="تایید و ورود" loading={loading} onPress={handleVerify} />
 

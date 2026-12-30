@@ -11,7 +11,6 @@ import { Link, router } from 'expo-router';
 import { toast } from 'sonner-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { AlertBanner } from '@/components/ui/AlertBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -28,7 +27,6 @@ export default function LoginScreen() {
   const [mode, setMode] = useState<LoginMode>('otp');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const setSession = useAuthStore((s) => s.setSession);
@@ -37,14 +35,13 @@ export default function LoginScreen() {
 
   const validatePhone = () => {
     if (!/^09\d{9}$/.test(normalizedPhone)) {
-      setError('شماره موبایل معتبر نیست (مثال: 09123456789)');
+      toast.error('شماره موبایل معتبر نیست (مثال: 09123456789)');
       return false;
     }
     return true;
   };
 
   const handleOtpSubmit = async () => {
-    setError(null);
     if (!validatePhone()) return;
 
     setLoading(true);
@@ -56,19 +53,16 @@ export default function LoginScreen() {
         params: { phone: normalizedPhone },
       });
     } catch (err) {
-      const msg = getApiErrorMessage(err);
-      setError(msg);
-      toast.error(msg);
+      toast.error(getApiErrorMessage(err));
     } finally {
       setLoading(false);
     }
   };
 
   const handlePasswordSubmit = async () => {
-    setError(null);
     if (!validatePhone()) return;
     if (password.length < 6) {
-      setError('رمز عبور باید حداقل ۶ کاراکتر باشد.');
+      toast.error('رمز عبور باید حداقل ۶ کاراکتر باشد.');
       return;
     }
 
@@ -79,9 +73,7 @@ export default function LoginScreen() {
       toast.success('با موفقیت وارد شدید');
       router.replace('/(tabs)/profile');
     } catch (err) {
-      const msg = getApiErrorMessage(err);
-      setError(msg);
-      toast.error(msg);
+      toast.error(getApiErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -124,10 +116,7 @@ export default function LoginScreen() {
 
           <View style={styles.modeSwitch}>
             <Pressable
-              onPress={() => {
-                setMode('otp');
-                setError(null);
-              }}
+              onPress={() => setMode('otp')}
               style={[styles.modeTab, mode === 'otp' && styles.modeTabActive]}
             >
               <AppText
@@ -139,10 +128,7 @@ export default function LoginScreen() {
               </AppText>
             </Pressable>
             <Pressable
-              onPress={() => {
-                setMode('password');
-                setError(null);
-              }}
+              onPress={() => setMode('password')}
               style={[styles.modeTab, mode === 'password' && styles.modeTabActive]}
             >
               <AppText
@@ -162,10 +148,7 @@ export default function LoginScreen() {
               keyboardType="phone-pad"
               ltr
               value={phone}
-              onChangeText={(val) => {
-                setPhone(val);
-                if (error) setError(null);
-              }}
+              onChangeText={setPhone}
               maxLength={11}
             />
 
@@ -176,15 +159,8 @@ export default function LoginScreen() {
                 isPassword
                 ltr
                 value={password}
-                onChangeText={(val) => {
-                  setPassword(val);
-                  if (error) setError(null);
-                }}
+                onChangeText={setPassword}
               />
-            ) : null}
-
-            {error ? (
-              <AlertBanner message={error} onDismiss={() => setError(null)} />
             ) : null}
 
             <Button

@@ -11,7 +11,6 @@ import { router } from 'expo-router';
 import { toast } from 'sonner-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { AlertBanner } from '@/components/ui/AlertBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -25,25 +24,23 @@ export default function RegisterScreen() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const setSession = useAuthStore((s) => s.setSession);
 
   const handleRegister = async () => {
-    setError(null);
     const cleanPhone = toLatinDigits(phone).trim();
 
     if (name.trim().length < 2) {
-      setError('لطفاً نام و نام خانوادگی را وارد کنید.');
+      toast.error('لطفاً نام و نام خانوادگی را وارد کنید.');
       return;
     }
     if (!/^09\d{9}$/.test(cleanPhone)) {
-      setError('شماره موبایل معتبر نیست (مثال: 09123456789)');
+      toast.error('شماره موبایل معتبر نیست (مثال: 09123456789)');
       return;
     }
     if (password.length < 6) {
-      setError('رمز عبور باید حداقل ۶ کاراکتر باشد.');
+      toast.error('رمز عبور باید حداقل ۶ کاراکتر باشد.');
       return;
     }
 
@@ -58,9 +55,7 @@ export default function RegisterScreen() {
       toast.success('حساب کاربری با موفقیت ایجاد شد');
       router.replace('/(tabs)/profile');
     } catch (err) {
-      const msg = getApiErrorMessage(err);
-      setError(msg);
-      toast.error(msg);
+      toast.error(getApiErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -82,10 +77,7 @@ export default function RegisterScreen() {
               label="نام و نام خانوادگی"
               placeholder="مثلاً: علی محمدی"
               value={name}
-              onChangeText={(val) => {
-                setName(val);
-                if (error) setError(null);
-              }}
+              onChangeText={setName}
             />
 
             <Input
@@ -95,10 +87,7 @@ export default function RegisterScreen() {
               ltr
               maxLength={11}
               value={phone}
-              onChangeText={(val) => {
-                setPhone(val);
-                if (error) setError(null);
-              }}
+              onChangeText={setPhone}
             />
 
             <Input
@@ -107,15 +96,8 @@ export default function RegisterScreen() {
               isPassword
               ltr
               value={password}
-              onChangeText={(val) => {
-                setPassword(val);
-                if (error) setError(null);
-              }}
+              onChangeText={setPassword}
             />
-
-            {error ? (
-              <AlertBanner message={error} onDismiss={() => setError(null)} />
-            ) : null}
 
             <Button title="ایجاد حساب کاربری" loading={loading} onPress={handleRegister} />
           </View>
