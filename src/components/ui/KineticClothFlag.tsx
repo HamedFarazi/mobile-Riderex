@@ -1,6 +1,7 @@
 import { ComponentType } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewProps } from 'react-native-webview';
+import { KINETIC_CLOTH_BANNER_DATA_URI } from './kineticClothBannerData';
 
 const NativeWebView = WebView as unknown as ComponentType<WebViewProps>;
 
@@ -21,149 +22,255 @@ const CLOTH_HTML = `<!DOCTYPE html>
       display: block;
       width: 100%;
       height: 100%;
-      pointer-events: none;
+      background: transparent;
     }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
 </head>
 <body>
   <canvas id="cloth"></canvas>
   <script>
     (() => {
+      const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
       const canvas = document.getElementById('cloth');
       if (!window.THREE || !canvas) return;
 
-      const W = 1280, H = 760;
-      const texCanvas = document.createElement('canvas');
-      texCanvas.width = W;
-      texCanvas.height = H;
-      const ctx = texCanvas.getContext('2d');
+      const W = 1280, H = 800;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const x = c.getContext('2d', { willReadFrequently: true });
 
-      function drawFlagTexture() {
-        if (!ctx) return;
-        // Deep carbon base
-        const bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, '#0B0D13');
-        bg.addColorStop(0.5, '#151A24');
-        bg.addColorStop(1, '#090B10');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, W, H);
+      let bannerReady = false;
+      const bannerImg = new Image();
+      bannerImg.crossOrigin = 'anonymous';
+      bannerImg.onload = () => {
+        bannerReady = true;
+        drawClothTexture();
+        if (tex) tex.needsUpdate = true;
+      };
+      bannerImg.src = ${JSON.stringify(KINETIC_CLOTH_BANNER_DATA_URI)};
 
-        // Subtle woven fabric grid
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
-        ctx.lineWidth = 1;
-        for (let x = 0; x < W; x += 16) {
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      function drawClothTexture() {
+        if (bannerReady && bannerImg.complete && bannerImg.naturalWidth > 0) {
+          x.drawImage(bannerImg, 0, 0, W, H);
+        } else {
+          const g = x.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, '#190406');
+          g.addColorStop(0.35, '#0e0304');
+          g.addColorStop(0.7, '#0a0a0a');
+          g.addColorStop(1, '#140305');
+          x.fillStyle = g;
+          x.fillRect(0, 0, W, H);
         }
-        for (let y = 0; y < H; y += 16) {
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+
+        // Red accent borders
+        x.strokeStyle = 'rgba(217, 4, 22, 0.75)';
+        x.lineWidth = 4.5;
+        x.strokeRect(36, 36, W - 72, H - 72);
+        x.lineWidth = 1.5;
+        x.strokeStyle = 'rgba(255, 35, 54, 0.4)';
+        x.strokeRect(48, 48, W - 96, H - 96);
+
+        // Inner corner brackets
+        const cornerLen = 35;
+        x.strokeStyle = '#D90416';
+        x.lineWidth = 3;
+        x.beginPath(); x.moveTo(30, 30 + cornerLen); x.lineTo(30, 30); x.lineTo(30 + cornerLen, 30); x.stroke();
+        x.beginPath(); x.moveTo(W - 30 - cornerLen, 30); x.lineTo(W - 30, 30); x.lineTo(W - 30, 30 + cornerLen); x.stroke();
+        x.beginPath(); x.moveTo(30, H - 30 - cornerLen); x.lineTo(30, H - 30); x.lineTo(30 + cornerLen, H - 30); x.stroke();
+        x.beginPath(); x.moveTo(W - 30 - cornerLen, H - 30); x.lineTo(W - 30, H - 30); x.lineTo(W - 30, H - 30 - cornerLen); x.stroke();
+
+        // Weave overlay
+        x.globalAlpha = 0.65;
+        for (let yy = 0; yy < H; yy += 3) {
+          x.strokeStyle = 'rgba(255,255,255,0.015)';
+          x.lineWidth = 1;
+          x.beginPath(); x.moveTo(0, yy + 0.5); x.lineTo(W, yy + 0.5); x.stroke();
         }
+        for (let xx = 0; xx < W; xx += 3) {
+          x.strokeStyle = 'rgba(217,4,22,0.025)';
+          x.lineWidth = 1;
+          x.beginPath(); x.moveTo(xx + 0.5, 0); x.lineTo(xx + 0.5, H); x.stroke();
+        }
+        x.globalAlpha = 1;
 
-        // Crimson diagonal Riderex slash
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(W * 0.62, 0);
-        ctx.lineTo(W, 0);
-        ctx.lineTo(W, H);
-        ctx.lineTo(W * 0.36, H);
-        ctx.closePath();
-        const slash = ctx.createLinearGradient(W * 0.36, 0, W, H);
-        slash.addColorStop(0, 'rgba(217, 4, 22, 0.85)');
-        slash.addColorStop(1, 'rgba(130, 2, 12, 0.92)');
-        ctx.fillStyle = slash;
-        ctx.fill();
-        ctx.restore();
-
-        // Thin bright accent stripe
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(W * 0.60, 0);
-        ctx.lineTo(W * 0.34, H);
-        ctx.stroke();
-        ctx.restore();
-
-        // RIDEREX emblem text
-        ctx.save();
-        ctx.font = 'italic 900 156px system-ui, -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(0,0,0,0.55)';
-        ctx.shadowBlur = 24;
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText('RIDEREX', W / 2, H / 2 - 22);
-
-        ctx.font = '700 32px system-ui, -apple-system, sans-serif';
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
-        ctx.fillText('RIDE WITH CONFIDENCE.', W / 2, H / 2 + 88);
-        ctx.restore();
-
-        // Border frame on cloth
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-        ctx.lineWidth = 10;
-        ctx.strokeRect(18, 18, W - 36, H - 36);
+        // Fabric slub noise
+        const id = x.getImageData(0, 0, W, H), d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const n = (Math.random() * 2 - 1) * 4;
+          d[i] += n; d[i + 1] += n; d[i + 2] += n;
+        }
+        x.putImageData(id, 0, 0);
       }
 
-      drawFlagTexture();
-
-      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      drawClothTexture();
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      tex.colorSpace = THREE.SRGBColorSpace;
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 100);
-      camera.position.set(0, 0, 6.2);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setClearColor(0x000000, 0);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      let camera;
 
-      const ambient = new THREE.AmbientLight(0xffffff, 0.75);
-      scene.add(ambient);
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
-      dirLight.position.set(2.5, 3.2, 4);
-      scene.add(dirLight);
-
-      const texture = new THREE.CanvasTexture(texCanvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-
-      const geo = new THREE.PlaneGeometry(5.6, 3.3, 44, 28);
-      const basePos = geo.attributes.position.array.slice();
-      const mat = new THREE.MeshStandardMaterial({
-        map: texture,
-        roughness: 0.55,
-        metalness: 0.1,
+      const BW = 4.4, BH = 2.75;
+      const GX = 40, GY = 26;
+      const geo = new THREE.PlaneGeometry(BW, BH, GX, GY);
+      const mat = new THREE.MeshPhongMaterial({
+        map: tex,
         side: THREE.DoubleSide,
+        shininess: 6,
+        specular: 0x161c22,
+        color: 0xffffff,
       });
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.rotation.y = -0.14;
-      mesh.rotation.x = 0.05;
       scene.add(mesh);
 
-      function resize() {
-        const w = canvas.clientWidth || window.innerWidth || 340;
-        const h = canvas.clientHeight || window.innerHeight || 200;
-        renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-      }
-      window.addEventListener('resize', resize);
-      resize();
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const key = new THREE.DirectionalLight(0xffeedd, 0.95);
+      key.position.set(-3, 3.5, 3.2);
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(0xd90416, 0.45);
+      rim.position.set(3, -1.5, 2.0);
+      scene.add(rim);
 
-      const clock = new THREE.Clock();
-      function animate() {
-        requestAnimationFrame(animate);
-        const t = clock.getElapsedTime();
-        const pos = geo.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          const bx = basePos[i * 3];
-          const by = basePos[i * 3 + 1];
-          const pinFactor = Math.max(0, (bx + 2.8) / 5.6);
-          const wave1 = Math.sin(bx * 1.9 - t * 2.8) * 0.24;
-          const wave2 = Math.cos(by * 2.3 - t * 2.1) * 0.09;
-          pos.setZ(i, (wave1 + wave2) * (0.25 + 0.75 * pinFactor));
+      // Verlet Physics
+      const pos = geo.attributes.position;
+      const N = (GX + 1) * (GY + 1);
+      const cur = new Float32Array(N * 3), prev = new Float32Array(N * 3), rest = new Float32Array(N * 3);
+      const pinned = new Uint8Array(N);
+
+      for (let i = 0; i < N; i++) {
+        const ax = pos.getX(i), ay = pos.getY(i), az = 0;
+        cur[i * 3] = prev[i * 3] = rest[i * 3] = ax;
+        cur[i * 3 + 1] = prev[i * 3 + 1] = rest[i * 3 + 1] = ay;
+        cur[i * 3 + 2] = prev[i * 3 + 2] = rest[i * 3 + 2] = az;
+      }
+
+      for (let ix = 0; ix <= GX; ix++) { pinned[ix] = 1; }
+      const idx = (ix, iy) => ix + iy * (GX + 1);
+
+      const restH = BW / GX, restV = BH / GY;
+      const GRAV = -3.1, DAMP = 0.985, DT = 0.016;
+
+      function wind(ix, iy, t) {
+        const cx = ix / GX, cy = iy / GY;
+        const travel = t * 1.7 - cy * 4.2;
+        const gust = 0.6 + 0.42 * Math.sin(t * 0.6) + 0.18 * Math.sin(t * 1.9 + 1.3);
+        const amp = 4.3 * cy;
+        const fz = (Math.sin(travel + cx * 3.3) + 0.5 * Math.sin(travel * 1.7 + cx * 6.0)) * amp * gust;
+        const fx = Math.sin(t * 0.9 + cy * 2.2) * 0.6 * cy;
+        const fy = -0.4 * cy;
+        return [fx, fy, fz];
+      }
+
+      function solve(a, b, rl) {
+        const ax = cur[a * 3], ay = cur[a * 3 + 1], az = cur[a * 3 + 2];
+        const bx = cur[b * 3], by = cur[b * 3 + 1], bz = cur[b * 3 + 2];
+        let dx = bx - ax, dy = by - ay, dz = bz - az;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
+        const diff = ((d - rl) / d) * 0.5;
+        dx *= diff; dy *= diff; dz *= diff;
+
+        const pa = pinned[a], pb = pinned[b];
+        if (!pa && !pb) {
+          cur[a * 3] += dx; cur[a * 3 + 1] += dy; cur[a * 3 + 2] += dz;
+          cur[b * 3] -= dx; cur[b * 3 + 1] -= dy; cur[b * 3 + 2] -= dz;
+        } else if (pa && !pb) {
+          cur[b * 3] -= dx * 2; cur[b * 3 + 1] -= dy * 2; cur[b * 3 + 2] -= dz * 2;
+        } else if (!pa && pb) {
+          cur[a * 3] += dx * 2; cur[a * 3 + 1] += dy * 2; cur[a * 3 + 2] += dz * 2;
         }
+      }
+
+      function step(t) {
+        for (let iy = 0; iy <= GY; iy++) {
+          for (let ix = 0; ix <= GX; ix++) {
+            const i = idx(ix, iy);
+            if (pinned[i]) continue;
+            const [fx, fy, fz] = wind(ix, iy, t);
+            for (let k = 0; k < 3; k++) {
+              const j = i * 3 + k;
+              const a = k === 0 ? fx : k === 1 ? fy + GRAV : fz;
+              const v = (cur[j] - prev[j]) * DAMP;
+              prev[j] = cur[j];
+              cur[j] = cur[j] + v + a * DT * DT;
+            }
+          }
+        }
+
+        for (let it = 0; it < 3; it++) {
+          for (let iy = 0; iy <= GY; iy++) {
+            for (let ix = 0; ix < GX; ix++) { solve(idx(ix, iy), idx(ix + 1, iy), restH); }
+          }
+          for (let iy = 0; iy < GY; iy++) {
+            for (let ix = 0; ix <= GX; ix++) { solve(idx(ix, iy), idx(ix, iy + 1), restV); }
+          }
+        }
+
+        for (let ix = 0; ix <= GX; ix++) {
+          const i = ix;
+          cur[i * 3] = rest[i * 3]; cur[i * 3 + 1] = rest[i * 3 + 1]; cur[i * 3 + 2] = rest[i * 3 + 2];
+          prev[i * 3] = rest[i * 3]; prev[i * 3 + 1] = rest[i * 3 + 1]; prev[i * 3 + 2] = rest[i * 3 + 2];
+        }
+      }
+
+      function commit() {
+        for (let i = 0; i < N; i++) { pos.setXYZ(i, cur[i * 3], cur[i * 3 + 1], cur[i * 3 + 2]); }
         pos.needsUpdate = true;
         geo.computeVertexNormals();
-        renderer.render(scene, camera);
       }
-      animate();
+
+      function fit() {
+        const w = window.innerWidth || document.documentElement.clientWidth || 340;
+        const h = window.innerHeight || document.documentElement.clientHeight || 200;
+        if (w <= 10 || h <= 10) return;
+        renderer.setSize(w, h, false);
+        const aspect = w / h;
+        camera = new THREE.PerspectiveCamera(42, aspect, 0.1, 100);
+        const vFit = (BH / 2) / Math.tan((42 * Math.PI) / 360);
+        const hFit = (BW / 2) / Math.tan((42 * Math.PI) / 360) / aspect;
+        camera.position.set(0, 0.05, Math.max(vFit, hFit) * 1.16 + 0.4);
+        camera.lookAt(0, 0, 0);
+      }
+
+      window.addEventListener('resize', fit);
+      window.addEventListener('load', fit);
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => fit()).observe(document.body);
+      }
+      fit();
+      setTimeout(fit, 60);
+
+      let t = 0;
+      let raf = 0;
+      let running = false;
+
+      function loop() {
+        if (!running) return;
+        t += DT;
+        step(t);
+        commit();
+        if (camera) renderer.render(scene, camera);
+        raf = requestAnimationFrame(loop);
+      }
+
+      function start() { if (running) return; running = true; raf = requestAnimationFrame(loop); }
+      function stop() { running = false; cancelAnimationFrame(raf); }
+
+      if (reduce) {
+        for (let s = 0; s < 220; s++) step(s * DT);
+        commit();
+        if (camera) renderer.render(scene, camera);
+      } else {
+        for (let s = 0; s < 40; s++) step(s * DT);
+        t = 40 * DT;
+        start();
+        document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+      }
     })();
   </script>
 </body>
@@ -176,6 +283,7 @@ export function KineticClothFlag() {
         <iframe
           title="RIDEREX Kinetic Cloth"
           srcDoc={CLOTH_HTML}
+          sandbox="allow-scripts"
           style={{ width: '100%', height: '100%', border: 'none', backgroundColor: 'transparent' }}
         />
       ) : (
@@ -194,7 +302,7 @@ export function KineticClothFlag() {
 const styles = StyleSheet.create({
   wrap: {
     width: '100%',
-    height: 190,
+    height: 210,
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: 'transparent',
