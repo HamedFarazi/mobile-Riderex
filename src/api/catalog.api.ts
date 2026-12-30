@@ -5,6 +5,7 @@ import {
   Category,
   ContactSettings,
   FooterSocial,
+  HomeStory,
   MotorcycleModel,
   PaginatedProducts,
   Product,
@@ -40,6 +41,11 @@ export const catalogApi = {
       'banners',
       'data',
     ]);
+  },
+
+  async getStories(): Promise<HomeStory[]> {
+    const res = await apiClient.get('/catalog/banners');
+    return normalizeArray<HomeStory>(unwrapResponse(res.data), ['stories']);
   },
 
   async getCategories(): Promise<Category[]> {

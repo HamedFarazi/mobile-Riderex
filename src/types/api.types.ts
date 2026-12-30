@@ -52,6 +52,19 @@ export interface Banner {
   introMediaUrl?: string;
 }
 
+export interface HomeStory {
+  id: string;
+  title: string;
+  tag?: string;
+  coverImage?: string;
+  mediaType?: 'image' | 'video';
+  mediaUrl?: string;
+  headline?: string;
+  description?: string;
+  ctaText?: string;
+  ctaLink?: string;
+}
+
 export interface Category {
   id: string;
   name?: string;

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import {
   FlatList,
   Linking,
+  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -23,7 +24,6 @@ import {
   Layers,
   Play,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react-native';
 
@@ -33,6 +33,7 @@ import { ProductCard } from '@/components/product/ProductCard';
 import { AppText } from '@/components/ui/AppText';
 import { DiagonalBackdrop } from '@/components/ui/DiagonalBackdrop';
 import { EmptyView, ErrorView, LoadingView } from '@/components/ui/StateViews';
+import { HomeStory } from '@/types/api.types';
 import { colors, fonts, radii, spacing } from '@/theme/tokens';
 import { resolveMediaUrl } from '@/utils/media';
 
@@ -44,6 +45,7 @@ export default function HomeScreen() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
+  const [activeStory, setActiveStory] = useState<HomeStory | null>(null);
   const bannerListRef = useRef<FlatList<any>>(null);
 
   const handleSearchSubmit = () => {
@@ -57,6 +59,11 @@ export default function HomeScreen() {
   const bannersQuery = useQuery({
     queryKey: ['catalog', 'banners'],
     queryFn: catalogApi.getBanners,
+  });
+
+  const storiesQuery = useQuery({
+    queryKey: ['catalog', 'stories'],
+    queryFn: catalogApi.getStories,
   });
 
   const categoriesQuery = useQuery({
@@ -88,14 +95,16 @@ export default function HomeScreen() {
     setRefreshing(true);
     await Promise.all([
       bannersQuery.refetch(),
+      storiesQuery.refetch(),
       categoriesQuery.refetch(),
       productsQuery.refetch(),
       popularQuery.refetch(),
     ]);
     setRefreshing(false);
-  }, [bannersQuery, categoriesQuery, productsQuery, popularQuery]);
+  }, [bannersQuery, storiesQuery, categoriesQuery, productsQuery, popularQuery]);
 
   const banners = bannersQuery.data ?? [];
+  const stories = storiesQuery.data ?? [];
   const categories = categoriesQuery.data ?? [];
   const products = productsQuery.data?.items ?? [];
   const popularProducts = popularQuery.data?.items ?? [];
@@ -433,28 +442,47 @@ export default function HomeScreen() {
               </ScrollView>
             ) : null}
 
-            {/* Interactive 3D Showroom Promo Card */}
-            <Pressable
-              onPress={() => router.push('/(tabs)/showroom')}
-              style={({ pressed }) => [styles.showroomCard, pressed && { opacity: 0.9 }]}
-            >
-              <View style={styles.showroomCardRight}>
-                <View style={styles.showroomIconCircle}>
-                  <Sparkles color={colors.primary} size={20} />
-                </View>
-                <View style={styles.showroomTextCol}>
-                  <AppText weight="bold" style={styles.showroomCardTitle}>
-                    نمایشگاه سه‌بعدی نصب قطعات
-                  </AppText>
-                  <AppText color={colors.textSecondary} style={styles.showroomCardSub}>
-                    قطعات را قبل از خرید به‌صورت ۳D روی موتور بررسی کنید
-                  </AppText>
-                </View>
-              </View>
-              <View style={styles.showroomGoBtn}>
-                <ChevronLeft color={colors.textOnPrimary} size={18} />
-              </View>
-            </Pressable>
+            {/* Website Stories Carousel */}
+            {stories.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.storiesRow}
+              >
+                {stories.map((story) => {
+                  const coverUrl = resolveMediaUrl(story.coverImage || story.mediaUrl);
+                  return (
+                    <Pressable
+                      key={story.id}
+                      onPress={() => setActiveStory(story)}
+                      style={({ pressed }) => [styles.storyItem, pressed && { opacity: 0.85 }]}
+                    >
+                      <View style={styles.storyRing}>
+                        <View style={styles.storyInnerRing}>
+                          {coverUrl ? (
+                            <Image
+                              source={{ uri: coverUrl }}
+                              style={styles.storyAvatar}
+                              contentFit="cover"
+                            />
+                          ) : (
+                            <View style={styles.storyAvatarFallback} />
+                          )}
+                        </View>
+                        {story.mediaType === 'video' ? (
+                          <View style={styles.storyVideoBadge}>
+                            <Play color="#FFFFFF" fill="#FFFFFF" size={8} />
+                          </View>
+                        ) : null}
+                      </View>
+                      <AppText weight="medium" style={styles.storyTitle} numberOfLines={2}>
+                        {story.title}
+                      </AppText>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
 
             {/* Hot Sales / Popular Horizontal Strip (Figma Ecommerce-inspired) */}
             {popularProducts.length > 0 && !selectedCategory ? (
@@ -531,6 +559,113 @@ export default function HomeScreen() {
           </>
         )}
       </ScrollView>
+
+      {/* Story Viewer Modal */}
+      <Modal
+        visible={Boolean(activeStory)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActiveStory(null)}
+      >
+        <View style={styles.storyModalBackdrop}>
+          <View style={styles.storyModalCard}>
+            <View style={styles.storyModalHeader}>
+              {activeStory?.tag ? (
+                <View style={styles.storyTagPill}>
+                  <AppText weight="bold" color={colors.primaryLight} style={styles.storyTagText}>
+                    {activeStory.tag}
+                  </AppText>
+                </View>
+              ) : (
+                <View />
+              )}
+              <Pressable
+                onPress={() => setActiveStory(null)}
+                style={styles.storyCloseBtn}
+                hitSlop={8}
+              >
+                <X color={colors.textPrimary} size={20} />
+              </Pressable>
+            </View>
+
+            {activeStory ? (
+              <>
+                <View style={styles.storyMediaBox}>
+                  <Image
+                    source={{
+                      uri:
+                        resolveMediaUrl(
+                          activeStory.mediaType === 'image'
+                            ? activeStory.mediaUrl || activeStory.coverImage
+                            : activeStory.coverImage
+                        ) ?? undefined,
+                    }}
+                    style={styles.storyMediaImg}
+                    contentFit="cover"
+                  />
+                  {activeStory.mediaType === 'video' && activeStory.mediaUrl ? (
+                    <Pressable
+                      onPress={() => Linking.openURL(activeStory.mediaUrl!)}
+                      style={styles.storyPlayOverlay}
+                    >
+                      <View style={styles.storyBigPlay}>
+                        <Play color="#FFFFFF" fill="#FFFFFF" size={24} />
+                      </View>
+                      <AppText weight="bold" style={styles.storyPlayLabel}>
+                        پخش ویدیو
+                      </AppText>
+                    </Pressable>
+                  ) : null}
+                </View>
+
+                <View style={styles.storyModalBody}>
+                  {activeStory.headline ? (
+                    <AppText weight="bold" style={styles.storyHeadline}>
+                      {activeStory.headline}
+                    </AppText>
+                  ) : null}
+                  {activeStory.description ? (
+                    <AppText color={colors.textSecondary} style={styles.storyDesc}>
+                      {activeStory.description}
+                    </AppText>
+                  ) : null}
+                  {activeStory.ctaText ? (
+                    <Pressable
+                      onPress={() => {
+                        const cta = activeStory.ctaLink || '';
+                        setActiveStory(null);
+                        if (cta.includes('/product/')) {
+                          const slug = cta.split('/product/')[1]?.split('?')[0];
+                          if (slug) {
+                            router.push({ pathname: '/product/[slug]', params: { slug } });
+                            return;
+                          }
+                        }
+                        if (cta.includes('category=')) {
+                          const cat = cta.split('category=')[1]?.split('&')[0];
+                          if (cat) {
+                            router.push({
+                              pathname: '/catalog/products',
+                              params: { category: cat },
+                            });
+                            return;
+                          }
+                        }
+                        router.push('/catalog/products');
+                      }}
+                      style={styles.storyCtaBtn}
+                    >
+                      <AppText weight="bold" color={colors.textOnPrimary} style={styles.storyCtaText}>
+                        {activeStory.ctaText}
+                      </AppText>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 }
@@ -856,52 +991,146 @@ const styles = StyleSheet.create({
   seeAllText: {
     fontSize: 12,
   },
-  showroomCard: {
-    marginHorizontal: spacing.lg,
-    backgroundColor: 'rgba(53, 63, 84, 0.42)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-    borderRadius: radii.xl,
-    padding: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  storiesRow: {
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
+    alignItems: 'flex-start',
   },
-  showroomCardRight: {
-    flexDirection: 'row',
+  storyItem: {
+    width: 76,
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 6,
+  },
+  storyRing: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    padding: 2.5,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    position: 'relative',
+  },
+  storyInnerRing: {
     flex: 1,
+    borderRadius: 31,
+    padding: 2,
+    backgroundColor: colors.background,
+    overflow: 'hidden',
   },
-  showroomIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.md,
-    backgroundColor: colors.primaryMuted,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
+  storyAvatar: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 29,
+  },
+  storyAvatarFallback: {
+    flex: 1,
+    borderRadius: 29,
+    backgroundColor: colors.surfaceElevated,
+  },
+  storyVideoBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  showroomTextCol: {
-    flex: 1,
-    gap: 2,
-  },
-  showroomCardTitle: {
-    fontSize: 14,
-  },
-  showroomCardSub: {
+  storyTitle: {
     fontSize: 11,
-    lineHeight: 17,
+    lineHeight: 16,
+    textAlign: 'center',
   },
-  showroomGoBtn: {
+  storyModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(11, 14, 20, 0.88)',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  storyModalCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    overflow: 'hidden',
+  },
+  storyModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: spacing.md,
+  },
+  storyTagPill: {
+    backgroundColor: colors.primaryMuted,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+  },
+  storyTagText: {
+    fontSize: 11,
+  },
+  storyCloseBtn: {
     width: 34,
     height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  storyMediaBox: {
+    height: 260,
+    backgroundColor: '#101218',
+    position: 'relative',
+  },
+  storyMediaImg: {
+    width: '100%',
+    height: '100%',
+  },
+  storyPlayOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  storyBigPlay: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  storyPlayLabel: {
+    fontSize: 12,
+  },
+  storyModalBody: {
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  storyHeadline: {
+    fontSize: 16,
+  },
+  storyDesc: {
+    fontSize: 13,
+    lineHeight: 21,
+  },
+  storyCtaBtn: {
+    marginTop: spacing.xs,
+    height: 44,
     borderRadius: radii.md,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  storyCtaText: {
+    fontSize: 13,
   },
   horizontalProductsRow: {
     paddingHorizontal: spacing.lg,
