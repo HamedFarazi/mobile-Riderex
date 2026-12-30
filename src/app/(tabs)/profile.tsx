@@ -1,7 +1,5 @@
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Image } from 'expo-image';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import {
   ChevronLeft,
   Info,
@@ -14,6 +12,7 @@ import {
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
+import { RiderexEmblem } from '@/components/ui/RiderexEmblem';
 import { useAuthStore } from '@/stores/auth.store';
 import { toPersianDigits } from '@/utils/format';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -40,26 +39,7 @@ export default function ProfileScreen() {
         ) : !isAuthenticated ? (
           <>
             <View style={styles.guestCard}>
-              <View style={styles.emblemWrap}>
-                <View pointerEvents="none" style={styles.emblemAura}>
-                  <Svg width="100%" height="100%" viewBox="0 0 100 100">
-                    <Defs>
-                      <RadialGradient id="profileEmblemAura" cx="50%" cy="50%" r="50%">
-                        <Stop offset="0%" stopColor="#D90416" stopOpacity="0.65" />
-                        <Stop offset="70%" stopColor="#D90416" stopOpacity="0" />
-                      </RadialGradient>
-                    </Defs>
-                    <Rect x="0" y="0" width="100" height="100" fill="url(#profileEmblemAura)" />
-                  </Svg>
-                </View>
-                <View style={styles.emblemBox}>
-                  <Image
-                    source={require('../../../assets/logo-transparent.png')}
-                    style={styles.emblemImg}
-                    contentFit="contain"
-                  />
-                </View>
-              </View>
+              <RiderexEmblem size={56} />
               <AppText weight="bold" style={styles.guestTitle}>
                 به رایدرکس خوش آمدید
               </AppText>
@@ -215,46 +195,6 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     alignItems: 'center',
     gap: spacing.md,
-  },
-  emblemWrap: {
-    width: 68,
-    height: 68,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  emblemAura: {
-    position: 'absolute',
-    width: 96,
-    height: 96,
-    opacity: 0.75,
-  },
-  emblemBox: {
-    width: 56,
-    height: 56,
-    borderRadius: 14,
-    backgroundColor: '#0B0D12',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 8,
-    ...Platform.select({
-      web: {
-        boxShadow: '0 0 14px rgba(217, 4, 22, 0.45)',
-      } as object,
-      default: {
-        shadowColor: '#D90416',
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.55,
-        shadowRadius: 8,
-        elevation: 6,
-      },
-    }),
-  },
-  emblemImg: {
-    width: '100%',
-    height: '100%',
   },
   avatarCircle: {
     width: 60,

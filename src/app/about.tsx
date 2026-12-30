@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   identityDuoRow: {
-    flexDirection: 'row',
+    flexDirection: 'row-reverse',
     gap: spacing.md,
   },
   identityConceptBox: {
