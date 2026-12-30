@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import {
   FlatList,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -31,6 +30,7 @@ import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ProductCard } from '@/components/product/ProductCard';
 import { AppText } from '@/components/ui/AppText';
 import { DiagonalBackdrop } from '@/components/ui/DiagonalBackdrop';
+import { InAppVideoPlayer } from '@/components/ui/InAppVideoPlayer';
 import { EmptyView, ErrorView, LoadingView } from '@/components/ui/StateViews';
 import { HomeStory } from '@/types/api.types';
 import { colors, fonts, radii, spacing } from '@/theme/tokens';
@@ -45,6 +45,8 @@ export default function HomeScreen() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
   const [activeStory, setActiveStory] = useState<HomeStory | null>(null);
+  const [isPlayingStoryVideo, setIsPlayingStoryVideo] = useState(false);
+  const [introVideoUrl, setIntroVideoUrl] = useState<string | null>(null);
 
   const handleSearchSubmit = () => {
     const q = searchText.trim();
@@ -309,7 +311,11 @@ export default function HomeScreen() {
 
                             {item.showIntroButton && item.introMediaUrl ? (
                               <Pressable
-                                onPress={() => Linking.openURL(item.introMediaUrl!)}
+                                onPress={() =>
+                                  setIntroVideoUrl(
+                                    resolveMediaUrl(item.introMediaUrl) ?? item.introMediaUrl!
+                                  )
+                                }
                                 style={styles.introVideoBtn}
                               >
                                 <View style={styles.playCircle}>
@@ -446,7 +452,10 @@ export default function HomeScreen() {
                   return (
                     <Pressable
                       key={story.id}
-                      onPress={() => setActiveStory(story)}
+                      onPress={() => {
+                        setIsPlayingStoryVideo(false);
+                        setActiveStory(story);
+                      }}
                       style={({ pressed }) => [styles.storyItem, pressed && { opacity: 0.85 }]}
                     >
                       <View style={styles.storyRing}>
@@ -557,7 +566,10 @@ export default function HomeScreen() {
         visible={Boolean(activeStory)}
         transparent
         animationType="fade"
-        onRequestClose={() => setActiveStory(null)}
+        onRequestClose={() => {
+          setIsPlayingStoryVideo(false);
+          setActiveStory(null);
+        }}
       >
         <View style={styles.storyModalBackdrop}>
           <View style={styles.storyModalCard}>
@@ -572,7 +584,10 @@ export default function HomeScreen() {
                 <View />
               )}
               <Pressable
-                onPress={() => setActiveStory(null)}
+                onPress={() => {
+                  setIsPlayingStoryVideo(false);
+                  setActiveStory(null);
+                }}
                 style={styles.storyCloseBtn}
                 hitSlop={8}
               >
@@ -583,31 +598,43 @@ export default function HomeScreen() {
             {activeStory ? (
               <>
                 <View style={styles.storyMediaBox}>
-                  <Image
-                    source={{
-                      uri:
-                        resolveMediaUrl(
-                          activeStory.mediaType === 'image'
-                            ? activeStory.mediaUrl || activeStory.coverImage
-                            : activeStory.coverImage
-                        ) ?? undefined,
-                    }}
-                    style={styles.storyMediaImg}
-                    contentFit="cover"
-                  />
-                  {activeStory.mediaType === 'video' && activeStory.mediaUrl ? (
-                    <Pressable
-                      onPress={() => Linking.openURL(activeStory.mediaUrl!)}
-                      style={styles.storyPlayOverlay}
-                    >
-                      <View style={styles.storyBigPlay}>
-                        <Play color="#FFFFFF" fill="#FFFFFF" size={24} />
-                      </View>
-                      <AppText weight="bold" style={styles.storyPlayLabel}>
-                        پخش ویدیو
-                      </AppText>
-                    </Pressable>
-                  ) : null}
+                  {isPlayingStoryVideo &&
+                  activeStory.mediaType === 'video' &&
+                  activeStory.mediaUrl ? (
+                    <InAppVideoPlayer
+                      uri={resolveMediaUrl(activeStory.mediaUrl) ?? activeStory.mediaUrl}
+                      height={260}
+                      autoPlay
+                    />
+                  ) : (
+                    <>
+                      <Image
+                        source={{
+                          uri:
+                            resolveMediaUrl(
+                              activeStory.mediaType === 'image'
+                                ? activeStory.mediaUrl || activeStory.coverImage
+                                : activeStory.coverImage
+                            ) ?? undefined,
+                        }}
+                        style={styles.storyMediaImg}
+                        contentFit="cover"
+                      />
+                      {activeStory.mediaType === 'video' && activeStory.mediaUrl ? (
+                        <Pressable
+                          onPress={() => setIsPlayingStoryVideo(true)}
+                          style={styles.storyPlayOverlay}
+                        >
+                          <View style={styles.storyBigPlay}>
+                            <Play color="#FFFFFF" fill="#FFFFFF" size={24} />
+                          </View>
+                          <AppText weight="bold" style={styles.storyPlayLabel}>
+                            پخش ویدیو
+                          </AppText>
+                        </Pressable>
+                      ) : null}
+                    </>
+                  )}
                 </View>
 
                 <View style={styles.storyModalBody}>
@@ -625,6 +652,7 @@ export default function HomeScreen() {
                     <Pressable
                       onPress={() => {
                         const cta = activeStory.ctaLink || '';
+                        setIsPlayingStoryVideo(false);
                         setActiveStory(null);
                         if (cta.includes('/product/')) {
                           const slug = cta.split('/product/')[1]?.split('?')[0];
@@ -655,6 +683,32 @@ export default function HomeScreen() {
                 </View>
               </>
             ) : null}
+          </View>
+        </View>
+      </Modal>
+
+      {/* Hero Intro Video Modal */}
+      <Modal
+        visible={Boolean(introVideoUrl)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIntroVideoUrl(null)}
+      >
+        <View style={styles.storyModalBackdrop}>
+          <View style={styles.storyModalCard}>
+            <View style={styles.storyModalHeader}>
+              <AppText weight="bold" style={styles.storyTagText}>
+                ویدیو معرفی
+              </AppText>
+              <Pressable
+                onPress={() => setIntroVideoUrl(null)}
+                style={styles.storyCloseBtn}
+                hitSlop={8}
+              >
+                <X color={colors.textPrimary} size={20} />
+              </Pressable>
+            </View>
+            {introVideoUrl ? <InAppVideoPlayer uri={introVideoUrl} height={260} autoPlay /> : null}
           </View>
         </View>
       </Modal>
