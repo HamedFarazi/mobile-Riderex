@@ -71,6 +71,11 @@ export default function HomeScreen() {
     queryFn: catalogApi.getCategories,
   });
 
+  const garageCategoriesQuery = useQuery({
+    queryKey: ['catalog', 'garage-categories'],
+    queryFn: catalogApi.getGarageCategories,
+  });
+
   const productsQuery = useQuery({
     queryKey: ['products', 'home', selectedCategory ?? 'all'],
     queryFn: () =>
@@ -106,6 +111,7 @@ export default function HomeScreen() {
   const banners = bannersQuery.data ?? [];
   const stories = storiesQuery.data ?? [];
   const categories = categoriesQuery.data ?? [];
+  const garageCategories = garageCategoriesQuery.data ?? [];
   const rawProducts = productsQuery.data?.items ?? [];
   const categoryThumbCache = useRef<Record<string, string>>({});
   const categoryThumbMap = useMemo(() => {
@@ -122,6 +128,32 @@ export default function HomeScreen() {
     categoryThumbCache.current = next;
     return next;
   }, [rawProducts]);
+
+  const displayedCategories = useMemo(() => {
+    if (garageCategories.length > 0) {
+      return garageCategories.map((gc) => {
+        const matched = categories.find(
+          (c) => c.id === gc.categoryId || c.slug === gc.categorySlug
+        );
+        return {
+          id: gc.id,
+          slug: gc.categorySlug || gc.categoryId,
+          name: gc.title,
+          image: gc.image,
+          productCount: matched?.productCount ?? 0,
+          categoryId: gc.categoryId,
+        };
+      });
+    }
+    return categories.map((c) => ({
+      id: c.id,
+      slug: c.slug || c.id,
+      name: c.name || c.title || 'دسته‌بندی',
+      image: c.imageUrl || c.image,
+      productCount: c.productCount ?? 0,
+      categoryId: c.id,
+    }));
+  }, [garageCategories, categories]);
 
   const products = [...rawProducts].sort(
     (a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured))
@@ -352,7 +384,7 @@ export default function HomeScreen() {
             ) : null}
 
             {/* Riderex Garage Categories Cards */}
-            {categories.length > 0 ? (
+            {displayedCategories.length > 0 ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
                   <AppText weight="bold" style={styles.sectionTitle}>
@@ -385,14 +417,14 @@ export default function HomeScreen() {
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.garageRow}
                 >
-                  {categories.map((cat, idx) => {
-                    const slug = cat.slug || cat.id;
+                  {displayedCategories.map((cat, idx) => {
+                    const slug = cat.slug;
                     const active = selectedCategory === slug;
                     const img =
-                      resolveMediaUrl(cat.imageUrl || cat.image) ||
-                      categoryThumbMap[cat.id] ||
-                      (cat.slug ? categoryThumbMap[cat.slug] : undefined);
-                    const catName = cat.name || cat.title || 'دسته‌بندی';
+                      resolveMediaUrl(cat.image) ||
+                      categoryThumbMap[cat.categoryId] ||
+                      categoryThumbMap[slug];
+                    const catName = cat.name;
                     const numLabel = String(idx + 1).padStart(2, '0');
 
                     return (

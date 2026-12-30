@@ -5,6 +5,7 @@ import {
   Category,
   ContactSettings,
   FooterSocial,
+  GarageCategory,
   HomeStory,
   MotorcycleModel,
   PaginatedProducts,
@@ -51,6 +52,11 @@ export const catalogApi = {
   async getCategories(): Promise<Category[]> {
     const res = await apiClient.get('/catalog/categories');
     return normalizeArray<Category>(unwrapResponse(res.data), ['items', 'categories', 'data']);
+  },
+
+  async getGarageCategories(): Promise<GarageCategory[]> {
+    const res = await apiClient.get('/catalog/garage-categories');
+    return normalizeArray<GarageCategory>(unwrapResponse(res.data), ['items', 'data']);
   },
 
   async getBrands(): Promise<Brand[]> {

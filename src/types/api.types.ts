@@ -78,6 +78,15 @@ export interface Category {
   children?: Category[];
 }
 
+export interface GarageCategory {
+  id: string;
+  categoryId: string;
+  categorySlug: string;
+  title: string;
+  desc?: string;
+  image?: string;
+}
+
 export interface Brand {
   id: string;
   name?: string;
