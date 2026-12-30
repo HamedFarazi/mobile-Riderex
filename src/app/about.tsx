@@ -111,6 +111,100 @@ export default function AboutScreen() {
           </View>
         </View>
 
+        {/* Our Story Section (مسیر ما / داستان ما) */}
+        <View style={styles.storyCard}>
+          <AppText weight="bold" color={colors.primary} style={styles.storyKicker}>
+            مسیر ما
+          </AppText>
+          <AppText weight="extraBold" style={styles.storyHeading}>
+            داستان ما
+          </AppText>
+          <AppText color="#334155" style={styles.storyLead}>
+            رایدرکس با هدف تامین و توزیع قطعات یدکی باکیفیت و اورجینال موتورسیکلت تاسیس شد تا
+            موتورسواران بتوانند به راحتی به قطعات استاندارد دسترسی داشته باشند.
+          </AppText>
+          <AppText color="#475569" style={styles.storyBody}>
+            هدف ما فراهم کردن قطعات اورجینال، خدمات پس از فروش و مشاوره فنی به مشتریان است.
+          </AppText>
+          <AppText color="#475569" style={styles.storyBodyLast}>
+            تیم ما متشکل از تامین‌کنندگان و تکنسین‌های باتجربه است که در انتخاب و تعمیر قطعات
+            همراه شما خواهند بود.
+          </AppText>
+        </View>
+
+        {/* Brand Name Story Section (هویت برند / داستان نام RideRex) */}
+        <View style={styles.identityCard}>
+          <View style={styles.identityHeader}>
+            <View style={styles.identityBadgeRow}>
+              <Svg width={44} height={2}>
+                <Defs>
+                  <SvgLinearGradient id="idLineL" x1="0" y1="0" x2="1" y2="0">
+                    <Stop offset="0%" stopColor="#D90416" stopOpacity="0" />
+                    <Stop offset="100%" stopColor="#D90416" stopOpacity="0.6" />
+                  </SvgLinearGradient>
+                </Defs>
+                <Rect width="44" height="2" fill="url(#idLineL)" />
+              </Svg>
+              <View style={styles.identityPill}>
+                <View style={styles.identityDot} />
+                <AppText weight="bold" color="#1E293B" style={styles.identityPillText}>
+                  هویت برند
+                </AppText>
+              </View>
+              <Svg width={44} height={2}>
+                <Defs>
+                  <SvgLinearGradient id="idLineR" x1="0" y1="0" x2="1" y2="0">
+                    <Stop offset="0%" stopColor="#D90416" stopOpacity="0.6" />
+                    <Stop offset="100%" stopColor="#D90416" stopOpacity="0" />
+                  </SvgLinearGradient>
+                </Defs>
+                <Rect width="44" height="2" fill="url(#idLineR)" />
+              </Svg>
+            </View>
+
+            <View style={styles.identityTitleRow}>
+              <AppText weight="extraBold" color="#0F172A" style={styles.identityTitle}>
+                داستان نام{' '}
+              </AppText>
+              <View style={styles.identityWordmark}>
+                <AppText weight="extraBold" color="#0F172A" style={styles.identityTitle}>
+                  Ride
+                </AppText>
+                <AppText weight="extraBold" color={colors.primary} style={styles.identityTitle}>
+                  Rex
+                </AppText>
+              </View>
+            </View>
+
+            <AppText weight="extraBold" color="#0F172A" style={styles.identitySub}>
+              حرکت، با قدرت معنا پیدا می‌کند.
+            </AppText>
+            <AppText color="#64748B" style={styles.identityDesc}>
+              نام RideRex از ترکیب دو مفهوم شکل گرفته است؛ دو مفهومی که در کنار هم هویت برند ما را
+              می‌سازند.
+            </AppText>
+          </View>
+
+          <View style={styles.identityDuoRow}>
+            <View style={styles.identityConceptBox}>
+              <AppText weight="extraBold" color="#0F172A" style={styles.conceptWord}>
+                RIDE
+              </AppText>
+              <AppText color="#475569" style={styles.conceptDesc}>
+                حرکت، آزادی و مسیرهای مطمئن برای هر موتورسوار
+              </AppText>
+            </View>
+            <View style={[styles.identityConceptBox, styles.identityConceptBoxRed]}>
+              <AppText weight="extraBold" color={colors.primary} style={styles.conceptWord}>
+                REX
+              </AppText>
+              <AppText color="#475569" style={styles.conceptDesc}>
+                قدرت، برتری و کیفیت اصیل قطعات بدون مصالحه
+              </AppText>
+            </View>
+          </View>
+        </View>
+
         {/* Highlights */}
         <View style={styles.highlightsGrid}>
           {HIGHLIGHTS.map((item) => {
@@ -203,6 +297,132 @@ const styles = StyleSheet.create({
   brandPillText: {
     fontSize: 10,
     letterSpacing: 1.8,
+  },
+  storyCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.08)',
+    borderRadius: radii.xl,
+    padding: spacing.xl,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 3,
+  },
+  storyKicker: {
+    fontSize: 12,
+    marginBottom: 4,
+  },
+  storyHeading: {
+    fontSize: 22,
+    marginBottom: spacing.md,
+  },
+  storyLead: {
+    fontSize: 14,
+    lineHeight: 25,
+    marginBottom: spacing.md,
+  },
+  storyBody: {
+    fontSize: 13,
+    lineHeight: 24,
+    marginBottom: spacing.md,
+  },
+  storyBodyLast: {
+    fontSize: 13,
+    lineHeight: 24,
+  },
+  identityCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(226, 232, 240, 0.95)',
+    borderRadius: radii.xl,
+    padding: spacing.xl,
+    gap: spacing.lg,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 4,
+  },
+  identityHeader: {
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  identityBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  identityPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  identityDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.primary,
+  },
+  identityPillText: {
+    fontSize: 11,
+  },
+  identityTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  identityWordmark: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    writingDirection: 'ltr',
+  },
+  identityTitle: {
+    fontSize: 22,
+  },
+  identitySub: {
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  identityDesc: {
+    fontSize: 12,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
+  identityDuoRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  identityConceptBox: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    gap: 6,
+    alignItems: 'center',
+  },
+  identityConceptBoxRed: {
+    backgroundColor: 'rgba(217, 4, 22, 0.04)',
+    borderColor: 'rgba(217, 4, 22, 0.22)',
+  },
+  conceptWord: {
+    fontSize: 16,
+    letterSpacing: 1.5,
+  },
+  conceptDesc: {
+    fontSize: 11,
+    lineHeight: 18,
+    textAlign: 'center',
   },
   highlightsGrid: {
     gap: spacing.md,
