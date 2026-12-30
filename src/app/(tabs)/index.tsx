@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   FlatList,
   Linking,
@@ -20,7 +20,6 @@ import {
   ArrowLeft,
   Box,
   ChevronLeft,
-  ChevronRight,
   Layers,
   Play,
   Search,
@@ -45,9 +44,7 @@ export default function HomeScreen() {
   const [searchText, setSearchText] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
-  const [activeBannerIndex, setActiveBannerIndex] = useState(0);
   const [activeStory, setActiveStory] = useState<HomeStory | null>(null);
-  const bannerListRef = useRef<FlatList<any>>(null);
 
   const handleSearchSubmit = () => {
     const q = searchText.trim();
@@ -200,7 +197,6 @@ export default function HomeScreen() {
             {banners.length > 0 ? (
               <View style={styles.heroWrapper}>
                 <FlatList
-                  ref={bannerListRef}
                   data={banners}
                   keyExtractor={(item, idx) => item.id ?? String(idx)}
                   horizontal
@@ -208,12 +204,6 @@ export default function HomeScreen() {
                   showsHorizontalScrollIndicator={false}
                   snapToInterval={bannerWidth + spacing.md}
                   decelerationRate="fast"
-                  onMomentumScrollEnd={(e) => {
-                    const idx = Math.round(
-                      e.nativeEvent.contentOffset.x / (bannerWidth + spacing.md)
-                    );
-                    setActiveBannerIndex(Math.max(0, Math.min(idx, banners.length - 1)));
-                  }}
                   contentContainerStyle={styles.bannerList}
                   renderItem={({ item }) => {
                     const imgUrl = resolveMediaUrl(
@@ -333,50 +323,6 @@ export default function HomeScreen() {
                     );
                   }}
                 />
-
-                {banners.length > 1 ? (
-                  <View style={styles.sliderControls}>
-                    <View style={styles.sliderProgressRow}>
-                      <AppText weight="extraBold" color={colors.primary} style={styles.slideNum}>
-                        {String(activeBannerIndex + 1).padStart(2, '0')}
-                      </AppText>
-                      <View style={styles.progressTrack}>
-                        <View
-                          style={[
-                            styles.progressFill,
-                            { width: `${((activeBannerIndex + 1) / banners.length) * 100}%` },
-                          ]}
-                        />
-                      </View>
-                      <AppText weight="bold" color={colors.textSecondary} style={styles.slideTotal}>
-                        {String(banners.length).padStart(2, '0')}
-                      </AppText>
-                    </View>
-
-                    <View style={styles.sliderArrows}>
-                      <Pressable
-                        onPress={() => {
-                          const prev = activeBannerIndex > 0 ? activeBannerIndex - 1 : banners.length - 1;
-                          setActiveBannerIndex(prev);
-                          bannerListRef.current?.scrollToIndex({ index: prev, animated: true });
-                        }}
-                        style={styles.arrowCircleBtn}
-                      >
-                        <ChevronLeft color={colors.textPrimary} size={16} />
-                      </Pressable>
-                      <Pressable
-                        onPress={() => {
-                          const next = activeBannerIndex < banners.length - 1 ? activeBannerIndex + 1 : 0;
-                          setActiveBannerIndex(next);
-                          bannerListRef.current?.scrollToIndex({ index: next, animated: true });
-                        }}
-                        style={styles.arrowCircleBtn}
-                      >
-                        <ChevronRight color={colors.textPrimary} size={16} />
-                      </Pressable>
-                    </View>
-                  </View>
-                ) : null}
               </View>
             ) : null}
 
@@ -933,49 +879,6 @@ const styles = StyleSheet.create({
   },
   introVideoText: {
     fontSize: 10,
-  },
-  sliderControls: {
-    paddingHorizontal: spacing.lg,
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sliderProgressRow: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  slideNum: {
-    fontSize: 12,
-  },
-  progressTrack: {
-    width: 36,
-    height: 2,
-    backgroundColor: 'rgba(148, 163, 184, 0.45)',
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: colors.primary,
-  },
-  slideTotal: {
-    fontSize: 12,
-  },
-  sliderArrows: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  arrowCircleBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   garageRow: {
     paddingHorizontal: spacing.lg,
