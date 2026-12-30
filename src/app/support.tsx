@@ -1,4 +1,4 @@
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useQuery } from '@tanstack/react-query';
@@ -276,13 +276,16 @@ export default function SupportScreen() {
             ) : null}
           </View>
 
-          {/* Dark Glass Social Pills matching website footer */}
+          {/* Dark Glass Social Grid (2-column uniform) */}
           {socials.length > 0 ? (
             <View style={styles.socialsSection}>
-              <AppText weight="bold" style={styles.socialsTitle}>
-                شبکه‌های اجتماعی
-              </AppText>
-              <View style={styles.socialPillsWrap}>
+              <View style={styles.cardHeaderRow}>
+                <View style={styles.cardHeaderAccent} />
+                <AppText weight="bold" style={styles.socialsTitle}>
+                  شبکه‌های اجتماعی
+                </AppText>
+              </View>
+              <View style={styles.socialGrid}>
                 {socials.map((soc, idx) => {
                   const visual = getSocialVisual(soc.key);
                   const IconComp = visual.Icon;
@@ -294,15 +297,25 @@ export default function SupportScreen() {
                         if (soc.url) Linking.openURL(soc.url);
                       }}
                       style={({ pressed }) => [
-                        styles.socialPill,
+                        styles.socialCard,
                         { borderColor: visual.border },
-                        pressed && { opacity: 0.82, transform: [{ scale: 0.97 }] },
+                        pressed && { opacity: 0.84, transform: [{ scale: 0.98 }] },
                       ]}
                     >
-                      <IconComp color={visual.color} size={16} />
-                      <AppText weight="bold" color="#F3F4F6" style={styles.socialPillText}>
-                        {title}
-                      </AppText>
+                      <View style={styles.socialCardLeft}>
+                        <View
+                          style={[
+                            styles.socialIconBadge,
+                            { backgroundColor: `${visual.color}1F`, borderColor: `${visual.color}4D` },
+                          ]}
+                        >
+                          <IconComp color={visual.color} size={16} />
+                        </View>
+                        <AppText weight="bold" color="#F3F4F6" style={styles.socialPillText} numberOfLines={1}>
+                          {title}
+                        </AppText>
+                      </View>
+                      <ExternalLink color="rgba(255,255,255,0.45)" size={13} />
                     </Pressable>
                   );
                 })}
@@ -310,11 +323,14 @@ export default function SupportScreen() {
             </View>
           ) : null}
 
-          {/* Trust Seals (eNamad & Zibal) */}
+          {/* Trust Seals (eNamad & Zibal - Full-width 2-column symmetric cards) */}
           <View style={styles.trustSection}>
-            <AppText weight="bold" style={styles.socialsTitle}>
-              نمادهای اعتماد و پرداخت
-            </AppText>
+            <View style={styles.cardHeaderRow}>
+              <View style={styles.cardHeaderAccent} />
+              <AppText weight="bold" style={styles.socialsTitle}>
+                نمادهای اعتماد و پرداخت
+              </AppText>
+            </View>
             <View style={styles.trustRow}>
               <Pressable
                 onPress={() =>
@@ -324,22 +340,32 @@ export default function SupportScreen() {
                 }
                 style={({ pressed }) => [styles.trustCard, pressed && { opacity: 0.85 }]}
               >
-                <Image
-                  source={{ uri: resolveMediaUrl('/images/enamad-logo.png') ?? undefined }}
-                  style={styles.trustImg}
-                  contentFit="contain"
-                />
+                <View style={styles.trustImgBox}>
+                  <Image
+                    source={{ uri: resolveMediaUrl('/images/enamad-logo.png') ?? undefined }}
+                    style={styles.trustImg}
+                    contentFit="contain"
+                  />
+                </View>
+                <AppText weight="bold" color="#17191E" style={styles.trustLabel}>
+                  اینماد (اعتماد الکترونیکی)
+                </AppText>
               </Pressable>
 
               <Pressable
                 onPress={() => Linking.openURL('https://gateway.zibal.ir/trustMe/riderex.ir')}
                 style={({ pressed }) => [styles.trustCard, pressed && { opacity: 0.85 }]}
               >
-                <Image
-                  source={{ uri: 'https://zibal.ir/trust/assets/2.png' }}
-                  style={styles.trustImg}
-                  contentFit="contain"
-                />
+                <View style={styles.trustImgBox}>
+                  <Image
+                    source={{ uri: 'https://zibal.ir/trust/assets/2.png' }}
+                    style={styles.trustImg}
+                    contentFit="contain"
+                  />
+                </View>
+                <AppText weight="bold" color="#17191E" style={styles.trustLabel}>
+                  درگاه پرداخت امن زیبال
+                </AppText>
               </Pressable>
             </View>
           </View>
@@ -506,55 +532,85 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   socialsTitle: {
-    fontSize: 15,
+    fontSize: 16,
   },
-  socialPillsWrap: {
+  socialGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  socialPill: {
+  socialCard: {
+    width: '48.5%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    borderRadius: radii.md,
-    backgroundColor: 'rgba(11, 13, 18, 0.88)',
+    paddingVertical: 11,
+    borderRadius: radii.lg,
+    backgroundColor: '#0E1118',
     borderWidth: 1,
-    ...(Platform.OS === 'web'
-      ? ({ backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } as object)
-      : {}),
+    shadowColor: '#0B0D12',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  socialCardLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flex: 1,
+  },
+  socialIconBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   socialPillText: {
     fontSize: 12,
+    flexShrink: 1,
   },
   trustSection: {
     gap: spacing.md,
   },
   trustRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     gap: spacing.md,
   },
   trustCard: {
-    width: 88,
-    height: 88,
-    borderRadius: radii.lg,
+    flex: 1,
+    borderRadius: radii.xl,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(17, 19, 24, 0.10)',
-    padding: spacing.sm,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000000',
+    gap: spacing.sm,
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
-    shadowRadius: 12,
+    shadowRadius: 14,
     elevation: 4,
+  },
+  trustImgBox: {
+    width: 58,
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   trustImg: {
     width: '100%',
     height: '100%',
+  },
+  trustLabel: {
+    fontSize: 11,
+    textAlign: 'center',
   },
 });
