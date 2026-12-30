@@ -7,6 +7,10 @@ interface RiderexEmblemProps {
   size?: number;
 }
 
+/**
+ * Animated Riderex Emblem badge with crimson radial halo,
+ * zoom-in glass reveal cycle, and diagonal sheen sweep.
+ */
 export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
   const pulse = useRef(new Animated.Value(0)).current;
   const reveal = useRef(new Animated.Value(0)).current;
@@ -17,13 +21,13 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
       Animated.sequence([
         Animated.timing(pulse, {
           toValue: 1,
-          duration: 1200,
+          duration: 1300,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
         Animated.timing(pulse, {
           toValue: 0,
-          duration: 1200,
+          duration: 1300,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
@@ -32,32 +36,29 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
 
     const revealLoop = Animated.loop(
       Animated.sequence([
-        // Entrance zoom & settle (like GlassIconReveal startZoom -> finalScale)
         Animated.timing(reveal, {
           toValue: 1,
-          duration: 1100,
+          duration: 1800,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-        // Glass sheen sweep across the plate
         Animated.timing(sheen, {
           toValue: 1,
           duration: 950,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
-        // Hold before next cycle
-        Animated.delay(2400),
+        Animated.delay(3200),
         Animated.parallel([
           Animated.timing(reveal, {
             toValue: 0,
-            duration: 450,
+            duration: 500,
             easing: Easing.in(Easing.quad),
             useNativeDriver: true,
           }),
           Animated.timing(sheen, {
             toValue: 0,
-            duration: 10,
+            duration: 50,
             useNativeDriver: true,
           }),
         ]),
@@ -74,40 +75,40 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
 
   const auraScale = pulse.interpolate({
     inputRange: [0, 1],
-    outputRange: [1.15, 1.48],
+    outputRange: [1.18, 1.48],
   });
 
   const auraOpacity = pulse.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.38, 0.78],
+    outputRange: [0.35, 0.72],
   });
 
   const badgeScale = pulse.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.97, 1.04],
+    outputRange: [0.98, 1.03],
   });
 
   const logoScale = reveal.interpolate({
-    inputRange: [0, 0.5, 1],
-    outputRange: [1.22, 0.96, 1],
+    inputRange: [0, 0.45, 1],
+    outputRange: [1.45, 0.96, 1],
   });
 
   const logoOpacity = reveal.interpolate({
-    inputRange: [0, 0.35, 1],
-    outputRange: [0.78, 1, 1],
+    inputRange: [0, 0.3, 1],
+    outputRange: [0.65, 1, 1],
   });
 
   const sheenTranslateX = sheen.interpolate({
     inputRange: [0, 1],
-    outputRange: [-size * 1.4, size * 1.4],
+    outputRange: [-size * 1.45, size * 1.45],
   });
 
   const sheenOpacity = sheen.interpolate({
     inputRange: [0, 0.25, 0.75, 1],
-    outputRange: [0, 0.75, 0.75, 0],
+    outputRange: [0, 0.85, 0.85, 0],
   });
 
-  const wrapSize = Math.round(size * 1.3);
+  const wrapSize = Math.round(size * 1.32);
   const auraSize = Math.round(size * 1.75);
   const radius = Math.round(size * 0.24);
 
@@ -128,7 +129,7 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
         <Svg width="100%" height="100%" viewBox="0 0 100 100">
           <Defs>
             <RadialGradient id="riderexEmblemAura" cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor="#D90416" stopOpacity="0.85" />
+              <Stop offset="0%" stopColor="#D90416" stopOpacity="0.88" />
               <Stop offset="70%" stopColor="#D90416" stopOpacity="0" />
             </RadialGradient>
           </Defs>
@@ -143,7 +144,6 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
             width: size,
             height: size,
             borderRadius: radius,
-            padding: Math.max(6, Math.round(size * 0.14)),
             transform: [{ scale: badgeScale }],
           },
         ]}
@@ -158,9 +158,9 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
           ]}
         >
           <Image
-            source={require('../../../assets/logo-transparent.png')}
+            source={require('../../../assets/riderex-emblem.jpg')}
             style={styles.img}
-            contentFit="contain"
+            contentFit="cover"
           />
         </Animated.View>
 
@@ -170,7 +170,7 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
             styles.sheenLayer,
             {
               opacity: sheenOpacity,
-              transform: [{ translateX: sheenTranslateX }, { rotate: '22deg' }],
+              transform: [{ translateX: sheenTranslateX }, { rotate: '24deg' }],
             },
           ]}
         >
@@ -178,8 +178,8 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
             <Defs>
               <LinearGradient id="emblemSheenGrad" x1="0" y1="0" x2="1" y2="0">
                 <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
-                <Stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.32" />
-                <Stop offset="65%" stopColor="#FF4D5A" stopOpacity="0.24" />
+                <Stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.34" />
+                <Stop offset="65%" stopColor="#FF4D5A" stopOpacity="0.22" />
                 <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
               </LinearGradient>
             </Defs>
