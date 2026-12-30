@@ -431,63 +431,51 @@ export default function HomeScreen() {
                           pressed && { opacity: 0.9 },
                         ]}
                       >
-                        <View style={styles.garageMediaBox}>
-                          {img ? (
-                            <Image
-                              source={{ uri: img }}
-                              style={styles.garageImg}
-                              contentFit="cover"
-                            />
-                          ) : (
-                            <View style={styles.garageImgFallback}>
-                              <Layers color="rgba(255,255,255,0.22)" size={32} />
-                            </View>
-                          )}
-
-                          <View style={styles.garageBottomFade} pointerEvents="none">
-                            <Svg width="100%" height="100%" preserveAspectRatio="none">
-                              <Defs>
-                                <SvgLinearGradient id={`gFade-${cat.id}`} x1="0" y1="0" x2="0" y2="1">
-                                  <Stop offset="0" stopColor="#0E1016" stopOpacity="0" />
-                                  <Stop offset="1" stopColor="#0E1016" stopOpacity="1" />
-                                </SvgLinearGradient>
-                              </Defs>
-                              <Rect width="100%" height="100%" fill={`url(#gFade-${cat.id})`} />
-                            </Svg>
+                        {img ? (
+                          <Image
+                            source={{ uri: img }}
+                            style={styles.garageImg}
+                            contentFit="cover"
+                          />
+                        ) : (
+                          <View style={styles.garageImgFallback}>
+                            <Layers color="rgba(255,255,255,0.16)" size={30} />
                           </View>
+                        )}
 
-                          <AppText weight="extraBold" style={styles.garageNumber}>
-                            {numLabel}
-                          </AppText>
+                        <View style={styles.garageOverlayGrad} pointerEvents="none">
+                          <Svg width="100%" height="100%" preserveAspectRatio="none">
+                            <Defs>
+                              <SvgLinearGradient id={`gFade-${cat.id}`} x1="0" y1="0" x2="0" y2="1">
+                                <Stop offset="0" stopColor="#0E1016" stopOpacity="0.15" />
+                                <Stop offset="0.55" stopColor="#0E1016" stopOpacity="0.55" />
+                                <Stop offset="1" stopColor="#0E1016" stopOpacity="0.92" />
+                              </SvgLinearGradient>
+                            </Defs>
+                            <Rect width="100%" height="100%" fill={`url(#gFade-${cat.id})`} />
+                          </Svg>
                         </View>
 
-                        <View style={[styles.garageCaption, active && styles.garageCaptionActive]}>
-                          <View>
-                            <AppText color={colors.textSecondary} style={styles.garageSub} numberOfLines={1}>
-                              {catName} باکیفیت و اصل
-                            </AppText>
+                        <AppText weight="extraBold" style={styles.garageNumber}>
+                          {numLabel}
+                        </AppText>
+
+                        <View style={[styles.garageGlassBar, active && styles.garageGlassBarActive]}>
+                          <View style={styles.garageTextCol}>
                             <AppText weight="extraBold" style={styles.garageTitle} numberOfLines={1}>
                               {catName}
                             </AppText>
+                            <AppText color={colors.textSecondary} style={styles.garageCountText}>
+                              {toPersianDigits(cat.productCount ?? 0)} محصول
+                            </AppText>
                           </View>
 
-                          <View style={styles.garageFooter}>
-                            <View style={styles.garageCountPill}>
-                              <AppText weight="bold" color="#FF4D5A" style={styles.garageCountNum}>
-                                {toPersianDigits(cat.productCount ?? 0)}
-                              </AppText>
-                              <AppText color={colors.textSecondary} style={styles.garageCountLabel}>
-                                محصول
-                              </AppText>
-                            </View>
-
-                            <View style={[styles.garageArrowPill, active && styles.garageArrowPillActive]}>
-                              <ArrowLeft
-                                color={active ? '#FFFFFF' : '#FF6B76'}
-                                size={13}
-                                strokeWidth={2.3}
-                              />
-                            </View>
+                          <View style={[styles.garageArrowPill, active && styles.garageArrowPillActive]}>
+                            <ArrowLeft
+                              color={active ? '#FFFFFF' : '#FF6B76'}
+                              size={12}
+                              strokeWidth={2.3}
+                            />
                           </View>
                         </View>
                       </Pressable>
@@ -991,99 +979,83 @@ const styles = StyleSheet.create({
   },
   garageRow: {
     paddingHorizontal: spacing.lg,
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   garageCard: {
-    width: 162,
+    width: 150,
+    height: 110,
     borderRadius: radii.lg,
     overflow: 'hidden',
-    backgroundColor: '#0E1016',
+    backgroundColor: '#12151E',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.10)',
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    position: 'relative',
   },
   garageCardActive: {
     borderColor: colors.primary,
   },
-  garageMediaBox: {
-    aspectRatio: 4 / 3,
-    width: '100%',
-    backgroundColor: '#0A0A0A',
-    position: 'relative',
-    overflow: 'hidden',
-  },
   garageImg: {
+    ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
   },
   garageImgFallback: {
-    flex: 1,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#13161F',
+    paddingBottom: 26,
+    backgroundColor: '#161B26',
   },
-  garageBottomFade: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 36,
+  garageOverlayGrad: {
+    ...StyleSheet.absoluteFill,
   },
   garageNumber: {
     position: 'absolute',
-    top: 8,
-    right: 10,
-    fontSize: 22,
-    lineHeight: 24,
-    color: 'rgba(217, 4, 22, 0.62)',
-    letterSpacing: -1,
+    top: 7,
+    right: 9,
+    fontSize: 16,
+    lineHeight: 18,
+    color: 'rgba(217, 4, 22, 0.72)',
+    letterSpacing: -0.5,
   },
-  garageCaption: {
-    padding: spacing.sm,
-    backgroundColor: '#0E1016',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
-    gap: spacing.sm,
-  },
-  garageCaptionActive: {
-    borderTopColor: 'rgba(217, 4, 22, 0.35)',
-  },
-  garageSub: {
-    fontSize: 10,
-  },
-  garageTitle: {
-    fontSize: 13,
-    marginTop: 1,
-  },
-  garageFooter: {
+  garageGlassBar: {
+    position: 'absolute',
+    left: 6,
+    right: 6,
+    bottom: 6,
+    borderRadius: radii.md,
+    backgroundColor: 'rgba(20, 24, 34, 0.68)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.07)',
+    gap: 6,
+    ...(Platform.OS === 'web'
+      ? ({ backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } as object)
+      : {}),
   },
-  garageCountPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.10)',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: radii.full,
+  garageGlassBarActive: {
+    borderColor: 'rgba(217, 4, 22, 0.55)',
+    backgroundColor: 'rgba(217, 4, 22, 0.22)',
   },
-  garageCountNum: {
-    fontSize: 10,
+  garageTextCol: {
+    flex: 1,
+    gap: 1,
   },
-  garageCountLabel: {
+  garageTitle: {
+    fontSize: 12,
+  },
+  garageCountText: {
     fontSize: 10,
   },
   garageArrowPill: {
-    width: 26,
-    height: 22,
+    width: 24,
+    height: 24,
     borderRadius: radii.full,
-    backgroundColor: 'rgba(217, 4, 22, 0.20)',
+    backgroundColor: 'rgba(217, 4, 22, 0.22)',
     borderWidth: 1,
     borderColor: 'rgba(217, 4, 22, 0.45)',
     alignItems: 'center',
