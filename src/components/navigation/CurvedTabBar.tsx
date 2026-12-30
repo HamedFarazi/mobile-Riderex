@@ -16,10 +16,11 @@ import { colors, fonts, spacing } from '@/theme/tokens';
 import { toPersianDigits } from '@/utils/format';
 
 const BAR_HEIGHT = 64;
-const NOTCH_RADIUS = 30;
-const NOTCH_DEPTH = 30;
-const CIRCLE_SIZE = 50;
-const TOP_OFFSET = 20;
+const NOTCH_RADIUS = 26;
+const NOTCH_WING = 8;
+const NOTCH_DEPTH = 34;
+const CIRCLE_SIZE = 48;
+const TOP_OFFSET = 18;
 
 interface CurvedTabBarProps {
   state: {
@@ -47,23 +48,24 @@ interface CurvedTabBarProps {
 }
 
 function buildNotchPath(width: number, height: number, centerX: number): string {
-  const r = 20;
-  const nr = NOTCH_RADIUS;
-  const d = NOTCH_DEPTH;
-  const leftEdge = Math.max(r + 4, centerX - nr - 14);
-  const rightEdge = Math.min(width - r - 4, centerX + nr + 14);
+  const halfSpan = NOTCH_RADIUS + NOTCH_WING;
+  const maxSpan = Math.min(halfSpan, centerX - 4, width - centerX - 4);
+  const leftEdge = centerX - maxSpan;
+  const rightEdge = centerX + maxSpan;
+  const rLeft = Math.min(12, Math.max(0, leftEdge - 2));
+  const rRight = Math.min(12, Math.max(0, width - rightEdge - 2));
+  const cOffset = maxSpan * 0.42;
 
   return [
-    `M ${r} 0`,
+    `M ${rLeft} 0`,
     `L ${leftEdge} 0`,
-    `C ${leftEdge + 14} 0, ${centerX - nr} ${d}, ${centerX} ${d}`,
-    `C ${centerX + nr} ${d}, ${rightEdge - 14} 0, ${rightEdge} 0`,
-    `L ${width - r} 0`,
-    `Q ${width} 0 ${width} ${r}`,
+    `C ${leftEdge + cOffset} 0, ${centerX - NOTCH_RADIUS} ${NOTCH_DEPTH}, ${centerX} ${NOTCH_DEPTH}`,
+    `C ${centerX + NOTCH_RADIUS} ${NOTCH_DEPTH}, ${rightEdge - cOffset} 0, ${rightEdge} 0`,
+    `L ${width - rRight} 0`,
+    rRight > 0 ? `Q ${width} 0 ${width} ${rRight}` : `L ${width} 0`,
     `L ${width} ${height}`,
     `L 0 ${height}`,
-    `L 0 ${r}`,
-    `Q 0 0 ${r} 0`,
+    rLeft > 0 ? `L 0 ${rLeft} Q 0 0 ${rLeft} 0` : `L 0 0`,
     'Z',
   ].join(' ');
 }
