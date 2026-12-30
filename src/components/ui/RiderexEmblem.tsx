@@ -17,19 +17,20 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
   const sheen = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    const useNative = Platform.OS !== 'web';
     const pulseLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, {
           toValue: 1,
           duration: 1300,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: useNative,
         }),
         Animated.timing(pulse, {
           toValue: 0,
           duration: 1300,
           easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
+          useNativeDriver: useNative,
         }),
       ])
     );
@@ -40,13 +41,13 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
           toValue: 1,
           duration: 1800,
           easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: useNative,
         }),
         Animated.timing(sheen, {
           toValue: 1,
           duration: 950,
           easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: useNative,
         }),
         Animated.delay(3200),
         Animated.parallel([
@@ -54,12 +55,12 @@ export function RiderexEmblem({ size = 56 }: RiderexEmblemProps) {
             toValue: 0,
             duration: 500,
             easing: Easing.in(Easing.quad),
-            useNativeDriver: true,
+            useNativeDriver: useNative,
           }),
           Animated.timing(sheen, {
             toValue: 0,
             duration: 50,
-            useNativeDriver: true,
+            useNativeDriver: useNative,
           }),
         ]),
       ])
