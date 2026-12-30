@@ -101,6 +101,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12.5,
     lineHeight: 20,
+    textAlign: 'right',
   },
   closeBtn: {
     width: 26,

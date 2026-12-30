@@ -95,6 +95,8 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
+    textAlign: 'right',
+    writingDirection: 'rtl',
   },
   inputBox: {
     flexDirection: 'row',
@@ -125,7 +127,7 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   ltrInput: {
-    textAlign: 'left',
+    textAlign: 'right',
     writingDirection: 'ltr',
   },
   eyeButton: {
