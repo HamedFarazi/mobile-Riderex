@@ -1,4 +1,5 @@
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useQuery } from '@tanstack/react-query';
 import {
   AtSign,
@@ -17,6 +18,7 @@ import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText } from '@/components/ui/AppText';
 import { ErrorView, LoadingView } from '@/components/ui/StateViews';
+import { resolveMediaUrl } from '@/utils/media';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 function getSocialVisual(key?: string) {
@@ -227,6 +229,40 @@ export default function SupportScreen() {
               </View>
             </View>
           ) : null}
+
+          {/* Trust Seals (eNamad & Zibal) */}
+          <View style={styles.trustSection}>
+            <AppText weight="bold" style={styles.socialsTitle}>
+              نمادهای اعتماد و پرداخت
+            </AppText>
+            <View style={styles.trustRow}>
+              <Pressable
+                onPress={() =>
+                  Linking.openURL(
+                    'https://trustseal.enamad.ir/?id=9131650&Code=W0mD8o9HSJzrMgs11Ae56g0a3PWatP6V'
+                  )
+                }
+                style={({ pressed }) => [styles.trustCard, pressed && { opacity: 0.85 }]}
+              >
+                <Image
+                  source={{ uri: resolveMediaUrl('/images/enamad-logo.png') ?? undefined }}
+                  style={styles.trustImg}
+                  contentFit="contain"
+                />
+              </Pressable>
+
+              <Pressable
+                onPress={() => Linking.openURL('https://gateway.zibal.ir/trustMe/riderex.ir')}
+                style={({ pressed }) => [styles.trustCard, pressed && { opacity: 0.85 }]}
+              >
+                <Image
+                  source={{ uri: 'https://zibal.ir/trust/assets/2.png' }}
+                  style={styles.trustImg}
+                  contentFit="contain"
+                />
+              </Pressable>
+            </View>
+          </View>
         </ScrollView>
       )}
     </ScreenContainer>
@@ -330,5 +366,33 @@ const styles = StyleSheet.create({
   },
   socialPillText: {
     fontSize: 12,
+  },
+  trustSection: {
+    gap: spacing.md,
+  },
+  trustRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  trustCard: {
+    width: 88,
+    height: 88,
+    borderRadius: radii.lg,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(17, 19, 24, 0.10)',
+    padding: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  trustImg: {
+    width: '100%',
+    height: '100%',
   },
 });
