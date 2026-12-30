@@ -454,8 +454,8 @@ export default function HomeScreen() {
                             <Defs>
                               <SvgLinearGradient id={`gFade-${cat.id}`} x1="0" y1="0" x2="0" y2="1">
                                 <Stop offset="0" stopColor="#0E1016" stopOpacity="0" />
-                                <Stop offset="0.55" stopColor="#0E1016" stopOpacity="0.14" />
-                                <Stop offset="1" stopColor="#0E1016" stopOpacity="0.42" />
+                                <Stop offset="0.65" stopColor="#0E1016" stopOpacity="0.06" />
+                                <Stop offset="1" stopColor="#0E1016" stopOpacity="0.20" />
                               </SvgLinearGradient>
                             </Defs>
                             <Rect width="100%" height="100%" fill={`url(#gFade-${cat.id})`} />
@@ -1040,9 +1040,9 @@ const styles = StyleSheet.create({
     right: 6,
     bottom: 6,
     borderRadius: radii.md,
-    backgroundColor: 'rgba(18, 22, 32, 0.38)',
+    backgroundColor: 'rgba(18, 22, 32, 0.22)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
+    borderColor: 'rgba(255, 255, 255, 0.32)',
     paddingHorizontal: spacing.sm,
     paddingVertical: 6,
     flexDirection: 'row',
@@ -1051,8 +1051,9 @@ const styles = StyleSheet.create({
     gap: 6,
     ...(Platform.OS === 'web'
       ? ({
-          backdropFilter: 'blur(18px) saturate(160%)',
-          WebkitBackdropFilter: 'blur(18px) saturate(160%)',
+          backdropFilter: 'blur(24px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+          boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 16px rgba(0, 0, 0, 0.22)',
         } as object)
       : {}),
   },
