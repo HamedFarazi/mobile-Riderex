@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import {
-  Dimensions,
   FlatList,
   Platform,
   Pressable,
@@ -8,10 +7,12 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from 'react-native-svg';
 import { useQuery } from '@tanstack/react-query';
 import { Bike, Box, ChevronLeft, Layers, Search, X } from 'lucide-react-native';
 
@@ -24,10 +25,9 @@ import { EmptyView, ErrorView, LoadingView } from '@/components/ui/StateViews';
 import { colors, fonts, radii, spacing } from '@/theme/tokens';
 import { resolveMediaUrl } from '@/utils/media';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const BANNER_WIDTH = SCREEN_WIDTH - spacing.lg * 2;
-
 export default function HomeScreen() {
+  const { width: windowWidth } = useWindowDimensions();
+  const bannerWidth = windowWidth - spacing.lg * 2;
   const [refreshing, setRefreshing] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -183,21 +183,20 @@ export default function HomeScreen() {
           <ErrorView message="خطا در ارتباط با سرور رایدرکس" onRetry={onRefresh} />
         ) : (
           <>
-            {/* Layered Figma-style Hero Banners (from riderex.ir heroSlides) */}
+            {/* Hero Banners (from riderex.ir heroSlides) */}
             {banners.length > 0 ? (
               <View style={styles.heroWrapper}>
-                <View style={styles.heroBackLayer} />
                 <FlatList
                   data={banners}
                   keyExtractor={(item, idx) => item.id ?? String(idx)}
                   horizontal
                   pagingEnabled
                   showsHorizontalScrollIndicator={false}
-                  snapToInterval={BANNER_WIDTH + spacing.md}
+                  snapToInterval={bannerWidth + spacing.md}
                   decelerationRate="fast"
                   onMomentumScrollEnd={(e) => {
                     const idx = Math.round(
-                      e.nativeEvent.contentOffset.x / (BANNER_WIDTH + spacing.md)
+                      e.nativeEvent.contentOffset.x / (bannerWidth + spacing.md)
                     );
                     setActiveBannerIndex(Math.max(0, Math.min(idx, banners.length - 1)));
                   }}
@@ -227,7 +226,10 @@ export default function HomeScreen() {
                     };
 
                     return (
-                      <Pressable onPress={handleBannerPress} style={styles.bannerCard}>
+                      <Pressable
+                        onPress={handleBannerPress}
+                        style={[styles.bannerCard, { width: bannerWidth }]}
+                      >
                         {imgUrl ? (
                           <Image
                             source={{ uri: imgUrl }}
@@ -238,7 +240,21 @@ export default function HomeScreen() {
                           <View style={styles.bannerFallback} />
                         )}
 
-                        <View style={styles.bannerSlashOverlay}>
+                        <View style={styles.bannerGradientWrap} pointerEvents="none">
+                          <Svg width="100%" height="100%" preserveAspectRatio="none">
+                            <Defs>
+                              <SvgLinearGradient id={`heroGrad-${item.id}`} x1="1" y1="0.2" x2="0" y2="0.8">
+                                <Stop offset="0" stopColor="#141821" stopOpacity="0.96" />
+                                <Stop offset="0.45" stopColor="#141821" stopOpacity="0.78" />
+                                <Stop offset="0.75" stopColor="#141821" stopOpacity="0.25" />
+                                <Stop offset="1" stopColor="#141821" stopOpacity="0.05" />
+                              </SvgLinearGradient>
+                            </Defs>
+                            <Rect width="100%" height="100%" fill={`url(#heroGrad-${item.id})`} />
+                          </Svg>
+                        </View>
+
+                        <View style={styles.bannerContent}>
                           {item.eyebrow ? (
                             <AppText weight="bold" color={colors.primaryLight} style={styles.bannerEyebrow}>
                               {item.eyebrow}
@@ -564,28 +580,14 @@ const styles = StyleSheet.create({
     minHeight: 320,
   },
   heroWrapper: {
-    position: 'relative',
-    paddingBottom: 8,
-  },
-  heroBackLayer: {
-    position: 'absolute',
-    bottom: 0,
-    left: spacing.xxl,
-    right: spacing.xxl,
-    height: 24,
-    borderRadius: radii.xl,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-    opacity: 0.75,
+    gap: spacing.sm,
   },
   bannerList: {
     paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   bannerCard: {
-    width: BANNER_WIDTH,
-    height: 196,
+    height: 190,
     borderRadius: radii.xl,
     overflow: 'hidden',
     backgroundColor: colors.surface,
@@ -601,12 +603,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.surfaceElevated,
   },
-  bannerSlashOverlay: {
+  bannerGradientWrap: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(18, 22, 31, 0.72)',
+  },
+  bannerContent: {
+    ...StyleSheet.absoluteFill,
     padding: spacing.lg,
     justifyContent: 'center',
     alignItems: 'flex-start',
+    maxWidth: '68%',
     gap: 5,
   },
   bannerEyebrow: {
