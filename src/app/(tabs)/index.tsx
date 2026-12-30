@@ -33,6 +33,7 @@ export default function HomeScreen() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
   const [selectedModel, setSelectedModel] = useState<string | undefined>(undefined);
+  const [activeBannerIndex, setActiveBannerIndex] = useState(0);
 
   const handleSearchSubmit = () => {
     const q = searchText.trim();
@@ -182,7 +183,7 @@ export default function HomeScreen() {
           <ErrorView message="خطا در ارتباط با سرور رایدرکس" onRetry={onRefresh} />
         ) : (
           <>
-            {/* Layered Figma-style Hero Banners */}
+            {/* Layered Figma-style Hero Banners (from riderex.ir heroSlides) */}
             {banners.length > 0 ? (
               <View style={styles.heroWrapper}>
                 <View style={styles.heroBackLayer} />
@@ -194,16 +195,39 @@ export default function HomeScreen() {
                   showsHorizontalScrollIndicator={false}
                   snapToInterval={BANNER_WIDTH + spacing.md}
                   decelerationRate="fast"
+                  onMomentumScrollEnd={(e) => {
+                    const idx = Math.round(
+                      e.nativeEvent.contentOffset.x / (BANNER_WIDTH + spacing.md)
+                    );
+                    setActiveBannerIndex(Math.max(0, Math.min(idx, banners.length - 1)));
+                  }}
                   contentContainerStyle={styles.bannerList}
                   renderItem={({ item }) => {
                     const imgUrl = resolveMediaUrl(
                       item.mobileImageUrl || item.imageUrl || item.image
                     );
+                    const headline =
+                      [item.titleLine1, item.titleLine2].filter(Boolean).join(' ') ||
+                      item.title ||
+                      'فروشگاه رایدرکس';
+                    const subline =
+                      [item.subtitleLine1, item.subtitleLine2].filter(Boolean).join(' • ') ||
+                      item.subtitle;
+
+                    const handleBannerPress = () => {
+                      const cta = item.ctaLink || item.link || item.targetUrl || '';
+                      if (cta.includes('/product/')) {
+                        const slug = cta.split('/product/')[1]?.split('?')[0];
+                        if (slug) {
+                          router.push({ pathname: '/product/[slug]', params: { slug } });
+                          return;
+                        }
+                      }
+                      router.push('/catalog/products');
+                    };
+
                     return (
-                      <Pressable
-                        onPress={() => router.push('/catalog/products')}
-                        style={styles.bannerCard}
-                      >
+                      <Pressable onPress={handleBannerPress} style={styles.bannerCard}>
                         {imgUrl ? (
                           <Image
                             source={{ uri: imgUrl }}
@@ -211,32 +235,52 @@ export default function HomeScreen() {
                             contentFit="cover"
                           />
                         ) : (
-                          <View style={styles.bannerFallback}>
-                            <AppText weight="bold" style={styles.bannerTitle}>
-                              {item.title || 'فروشگاه رایدرکس'}
-                            </AppText>
-                          </View>
+                          <View style={styles.bannerFallback} />
                         )}
-                        {item.title && imgUrl ? (
-                          <View style={styles.bannerOverlay}>
-                            <AppText weight="bold" style={styles.bannerTitle} numberOfLines={1}>
-                              {item.title}
+
+                        <View style={styles.bannerSlashOverlay}>
+                          {item.eyebrow ? (
+                            <AppText weight="bold" color={colors.primaryLight} style={styles.bannerEyebrow}>
+                              {item.eyebrow}
                             </AppText>
-                            {item.subtitle ? (
-                              <AppText
-                                color={colors.textSecondary}
-                                style={styles.bannerSub}
-                                numberOfLines={1}
-                              >
-                                {item.subtitle}
+                          ) : null}
+                          <AppText weight="extraBold" style={styles.bannerTitle} numberOfLines={2}>
+                            {headline}
+                          </AppText>
+                          {subline ? (
+                            <AppText
+                              color={colors.textSecondary}
+                              style={styles.bannerSub}
+                              numberOfLines={2}
+                            >
+                              {subline}
+                            </AppText>
+                          ) : null}
+                          {item.showButton !== false ? (
+                            <View style={styles.bannerCta}>
+                              <AppText weight="bold" color={colors.textOnPrimary} style={styles.bannerCtaText}>
+                                {item.ctaText || 'مشاهده محصول'}
                               </AppText>
-                            ) : null}
-                          </View>
-                        ) : null}
+                            </View>
+                          ) : null}
+                        </View>
                       </Pressable>
                     );
                   }}
                 />
+                {banners.length > 1 ? (
+                  <View style={styles.bannerDots}>
+                    {banners.map((b, idx) => (
+                      <View
+                        key={b.id || idx}
+                        style={[
+                          styles.bannerDot,
+                          idx === activeBannerIndex && styles.bannerDotActive,
+                        ]}
+                      />
+                    ))}
+                  </View>
+                ) : null}
               </View>
             ) : null}
 
@@ -541,7 +585,7 @@ const styles = StyleSheet.create({
   },
   bannerCard: {
     width: BANNER_WIDTH,
-    height: 176,
+    height: 196,
     borderRadius: radii.xl,
     overflow: 'hidden',
     backgroundColor: colors.surface,
@@ -555,24 +599,53 @@ const styles = StyleSheet.create({
   },
   bannerFallback: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: colors.surfaceElevated,
   },
-  bannerOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: spacing.md,
-    backgroundColor: 'rgba(11, 11, 13, 0.75)',
+  bannerSlashOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(18, 22, 31, 0.72)',
+    padding: spacing.lg,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    gap: 5,
+  },
+  bannerEyebrow: {
+    fontSize: 10,
+    letterSpacing: 0.8,
   },
   bannerTitle: {
-    fontSize: 14,
+    fontSize: 16,
+    lineHeight: 24,
   },
   bannerSub: {
     fontSize: 11,
-    marginTop: 2,
+    lineHeight: 18,
+  },
+  bannerCta: {
+    marginTop: spacing.xs,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.md,
+  },
+  bannerCtaText: {
+    fontSize: 11,
+  },
+  bannerDots: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: spacing.sm,
+  },
+  bannerDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.textMuted,
+  },
+  bannerDotActive: {
+    width: 18,
+    backgroundColor: colors.primary,
   },
   tilesRow: {
     paddingHorizontal: spacing.lg,

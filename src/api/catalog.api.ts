@@ -34,7 +34,12 @@ function normalizeArray<T>(payload: unknown, keys: string[] = ['items', 'data'])
 export const catalogApi = {
   async getBanners(): Promise<Banner[]> {
     const res = await apiClient.get('/catalog/banners');
-    return normalizeArray<Banner>(unwrapResponse(res.data), ['items', 'banners', 'data']);
+    return normalizeArray<Banner>(unwrapResponse(res.data), [
+      'heroSlides',
+      'items',
+      'banners',
+      'data',
+    ]);
   },
 
   async getCategories(): Promise<Category[]> {

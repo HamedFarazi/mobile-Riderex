@@ -32,13 +32,21 @@ export interface ApiEnvelope<T> {
 
 export interface Banner {
   id: string;
+  eyebrow?: string;
   title?: string;
+  titleLine1?: string;
+  titleLine2?: string;
   subtitle?: string;
+  subtitleLine1?: string;
+  subtitleLine2?: string;
   image?: string;
   imageUrl?: string;
   mobileImageUrl?: string;
   link?: string;
   targetUrl?: string;
+  showButton?: boolean;
+  ctaText?: string;
+  ctaLink?: string;
 }
 
 export interface Category {
