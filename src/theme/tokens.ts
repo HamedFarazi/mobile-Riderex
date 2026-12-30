@@ -6,20 +6,20 @@ export const colors = {
   primaryMuted: 'rgba(217, 4, 22, 0.16)',
   primaryBorder: 'rgba(217, 4, 22, 0.42)',
 
-  // Dark Surfaces (Figma Slate-Navy Palette: #242C3B, #353F54, #222834)
-  background: '#242C3B',
-  surface: '#222834',
-  surfaceElevated: '#2E3647',
-  surfaceHighlight: '#353F54',
+  // Light Surfaces (Clean White Riderex Palette)
+  background: '#FFFFFF',
+  surface: '#F4F5F8',
+  surfaceElevated: '#ECEEF3',
+  surfaceHighlight: '#E2E6EE',
 
   // Borders
-  border: 'rgba(255, 255, 255, 0.10)',
-  borderSubtle: 'rgba(255, 255, 255, 0.06)',
+  border: 'rgba(17, 19, 24, 0.10)',
+  borderSubtle: 'rgba(17, 19, 24, 0.06)',
 
   // Text
-  textPrimary: '#F5F5F7',
-  textSecondary: '#A1A1AA',
-  textMuted: '#6E6E7A',
+  textPrimary: '#111318',
+  textSecondary: '#4B5563',
+  textMuted: '#6B7280',
   textOnPrimary: '#FFFFFF',
 
   // Semantic

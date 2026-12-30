@@ -16,9 +16,9 @@ export function DiagonalBackdrop({ variant = 'home' }: DiagonalBackdropProps) {
       <Svg width="100%" height="100%" viewBox="0 0 390 600" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="riderexDiag" x1="1" y1="0" x2="0.15" y2="1">
-            <Stop offset="0" stopColor={colors.primaryLight} stopOpacity="0.28" />
-            <Stop offset="0.55" stopColor={colors.primary} stopOpacity="0.14" />
-            <Stop offset="1" stopColor="#5C0009" stopOpacity="0.04" />
+            <Stop offset="0" stopColor={colors.primaryLight} stopOpacity="0.14" />
+            <Stop offset="0.55" stopColor={colors.primary} stopOpacity="0.07" />
+            <Stop offset="1" stopColor={colors.primary} stopOpacity="0.02" />
           </LinearGradient>
         </Defs>
         {variant === 'home' ? (

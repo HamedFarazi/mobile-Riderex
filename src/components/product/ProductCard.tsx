@@ -43,9 +43,9 @@ export function ProductCard({ product, style }: ProductCardProps) {
         <Svg width="100%" height="100%" preserveAspectRatio="none">
           <Defs>
             <SvgLinearGradient id="cardGlass" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.14" />
-              <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.03" />
-              <Stop offset="1" stopColor="#0B0F17" stopOpacity="0.22" />
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.65" />
+              <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.2" />
+              <Stop offset="1" stopColor="#E2E8F0" stopOpacity="0.25" />
             </SvgLinearGradient>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#cardGlass)" />
@@ -133,19 +133,19 @@ export function ProductCard({ product, style }: ProductCardProps) {
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: 'rgba(53, 63, 84, 0.36)',
+    backgroundColor: 'rgba(255, 255, 255, 0.82)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderColor: 'rgba(17, 19, 24, 0.08)',
     borderRadius: radii.xl,
     padding: spacing.sm,
     gap: spacing.sm,
     overflow: 'hidden',
     position: 'relative',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.28,
-    shadowRadius: 16,
-    elevation: 6,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 4,
     ...(Platform.OS === 'web'
       ? ({ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } as object)
       : {}),
