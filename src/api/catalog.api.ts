@@ -49,12 +49,31 @@ export const catalogApi = {
 
   async getMotorcycleModels(): Promise<MotorcycleModel[]> {
     const res = await apiClient.get('/catalog/motorcycle-models');
-    return normalizeArray<MotorcycleModel>(unwrapResponse(res.data), [
+    const rawList = normalizeArray<MotorcycleModel | string>(unwrapResponse(res.data), [
       'items',
       'models',
       'motorcycleModels',
       'data',
     ]);
+
+    return rawList.map((item, idx) => {
+      if (typeof item === 'string') {
+        return {
+          id: `${idx}-${item}`,
+          name: item,
+          title: item,
+          slug: item,
+        };
+      }
+      const label = item.name || item.title || String(idx);
+      return {
+        ...item,
+        id: item.id || `${idx}-${label}`,
+        name: label,
+        title: label,
+        slug: item.slug || item.id || label,
+      };
+    });
   },
 
   async getProducts(params: ProductQueryParams = {}): Promise<PaginatedProducts> {

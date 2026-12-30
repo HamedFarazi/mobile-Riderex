@@ -28,6 +28,7 @@ export function getProductImages(product: Product): string[] {
     }
   };
 
+  pushIfValid(product.primaryImage);
   pushIfValid(product.imageUrl);
   pushIfValid(product.image);
   pushIfValid(product.thumbnail);
@@ -46,17 +47,46 @@ export function getProductImages(product: Product): string[] {
 }
 
 /**
- * Normalizes product price and optional compare-at (original) price.
+ * Normalizes product price (in Toman) and optional compare-at (original) price.
+ * Converts riderex.ir Irr (Rial) fields to Toman by dividing by 10.
  */
 export function getProductPricing(product: Product): {
   finalPrice: number;
   compareAtPrice: number | null;
   discountPercent: number | null;
 } {
+  const firstVariant = product.variants?.[0];
+
+  const irrBase = Number(firstVariant?.priceIrr ?? product.minPriceIrr ?? 0);
+  const irrDiscount = Number(firstVariant?.discountPriceIrr ?? 0);
+
+  if (irrBase > 0) {
+    const baseToman = Math.round(irrBase / 10);
+    if (irrDiscount > 0 && irrDiscount < irrBase) {
+      const finalToman = Math.round(irrDiscount / 10);
+      const discountPercent = Math.round(((baseToman - finalToman) / baseToman) * 100);
+      return {
+        finalPrice: finalToman,
+        compareAtPrice: baseToman,
+        discountPercent: discountPercent > 0 ? discountPercent : null,
+      };
+    }
+    return {
+      finalPrice: baseToman,
+      compareAtPrice: null,
+      discountPercent: null,
+    };
+  }
+
   const basePrice = Number(product.originalPrice ?? product.price ?? 0);
   const discounted = product.salePrice ?? product.discountPrice ?? null;
 
-  if (discounted !== null && discounted !== undefined && Number(discounted) > 0 && Number(discounted) < basePrice) {
+  if (
+    discounted !== null &&
+    discounted !== undefined &&
+    Number(discounted) > 0 &&
+    Number(discounted) < basePrice
+  ) {
     const finalPrice = Number(discounted);
     const discountPercent = Math.round(((basePrice - finalPrice) / basePrice) * 100);
     return {
@@ -74,8 +104,10 @@ export function getProductPricing(product: Product): {
 }
 
 export function isProductAvailable(product: Product): boolean {
+  if (typeof product.isInStock === 'boolean') return product.isInStock;
   if (typeof product.inStock === 'boolean') return product.inStock;
   if (typeof product.isAvailable === 'boolean') return product.isAvailable;
+  if (typeof product.totalQuantityAvailable === 'number') return product.totalQuantityAvailable > 0;
   if (typeof product.stock === 'number') return product.stock > 0;
   return true;
 }

@@ -76,10 +76,23 @@ export interface MotorcycleModel {
 }
 
 export interface ProductSpecification {
+  id?: string;
   key?: string;
+  specKey?: string;
   name?: string;
   label?: string;
   value?: string | number;
+  specValue?: string | number;
+}
+
+export interface ProductVariant {
+  id: string;
+  sku?: string;
+  name?: string;
+  priceIrr?: string | number | null;
+  discountPriceIrr?: string | number | null;
+  isActive?: boolean;
+  quantityAvailable?: number;
 }
 
 export interface Product {
@@ -92,9 +105,15 @@ export interface Product {
   salePrice?: number | null;
   discountPrice?: number | null;
   originalPrice?: number | null;
+  minPriceIrr?: string | number | null;
+  maxPriceIrr?: string | number | null;
+  variants?: ProductVariant[];
   stock?: number;
+  totalQuantityAvailable?: number;
   inStock?: boolean;
+  isInStock?: boolean;
   isAvailable?: boolean;
+  primaryImage?: string | null;
   image?: string;
   imageUrl?: string;
   thumbnail?: string;

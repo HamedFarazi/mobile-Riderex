@@ -199,10 +199,8 @@ const styles = StyleSheet.create({
   },
   priceBlock: {
     marginTop: spacing.xs,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.xs,
+    alignItems: 'flex-start',
+    gap: 2,
   },
   comparePrice: {
     fontSize: 11,

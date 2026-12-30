@@ -93,8 +93,8 @@ export default function ProductDetailScreen() {
 
   const specsList: Array<{ label: string; value: string }> = Array.isArray(product.specifications)
     ? product.specifications.map((s) => ({
-        label: s.label || s.name || s.key || '',
-        value: String(s.value ?? ''),
+        label: s.specKey || s.label || s.name || s.key || '',
+        value: String(s.specValue ?? s.value ?? ''),
       }))
     : product.specifications && typeof product.specifications === 'object'
       ? Object.entries(product.specifications).map(([k, v]) => ({
@@ -102,6 +102,8 @@ export default function ProductDetailScreen() {
           value: String(v),
         }))
       : [];
+
+  const displaySku = product.sku || product.variants?.[0]?.sku;
 
   return (
     <ScreenContainer edges={['top', 'bottom']}>
@@ -264,13 +266,13 @@ export default function ProductDetailScreen() {
             </View>
           ) : (
             <View style={styles.tabContent}>
-              {product.sku ? (
+              {displaySku ? (
                 <View style={styles.specRow}>
                   <AppText color={colors.textMuted} style={styles.specLabel}>
                     کد فنی (SKU)
                   </AppText>
                   <AppText weight="medium" style={styles.specValue}>
-                    {product.sku}
+                    {displaySku}
                   </AppText>
                 </View>
               ) : null}
