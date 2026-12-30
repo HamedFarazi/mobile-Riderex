@@ -47,7 +47,7 @@ interface CurvedTabBarProps {
 }
 
 function buildNotchPath(width: number, height: number, centerX: number): string {
-  const r = 24;
+  const r = 20;
   const nr = NOTCH_RADIUS;
   const d = NOTCH_DEPTH;
   const leftEdge = Math.max(r + 4, centerX - nr - 14);
@@ -60,10 +60,8 @@ function buildNotchPath(width: number, height: number, centerX: number): string 
     `C ${centerX + nr} ${d}, ${rightEdge - 14} 0, ${rightEdge} 0`,
     `L ${width - r} 0`,
     `Q ${width} 0 ${width} ${r}`,
-    `L ${width} ${height - r}`,
-    `Q ${width} ${height} ${width - r} ${height}`,
-    `L ${r} ${height}`,
-    `Q 0 ${height} 0 ${height - r}`,
+    `L ${width} ${height}`,
+    `L 0 ${height}`,
     `L 0 ${r}`,
     `Q 0 0 ${r} 0`,
     'Z',
@@ -139,21 +137,22 @@ export function CurvedTabBar({
     setTabCenters((prev) => (prev[index] === center ? prev : { ...prev, [index]: center }));
   };
 
-  const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? 12 : 10);
+  const safeBottom = insets.bottom;
+  const barTotalHeight = BAR_HEIGHT + safeBottom;
   const currentCenter = displayCenter || activeCenter;
 
   return (
-    <View style={[styles.outerWrap, { paddingBottom: bottomPad }]} pointerEvents="box-none">
+    <View style={styles.outerWrap} pointerEvents="box-none">
       <View
-        style={styles.barContainer}
+        style={[styles.barContainer, { height: barTotalHeight + TOP_OFFSET }]}
         onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
       >
         {/* Curved Dark Bar Background */}
         {barWidth > 0 && currentCenter > 0 ? (
-          <View style={styles.svgWrap} pointerEvents="none">
-            <Svg width={barWidth} height={BAR_HEIGHT}>
+          <View style={[styles.svgWrap, { height: barTotalHeight }]} pointerEvents="none">
+            <Svg width={barWidth} height={barTotalHeight}>
               <Path
-                d={buildNotchPath(barWidth, BAR_HEIGHT, currentCenter)}
+                d={buildNotchPath(barWidth, barTotalHeight, currentCenter)}
                 fill="#161B26"
                 stroke="rgba(255,255,255,0.08)"
                 strokeWidth={1}
@@ -178,7 +177,7 @@ export function CurvedTabBar({
         ) : null}
 
         {/* Tab Buttons */}
-        <View style={styles.tabsRow}>
+        <View style={[styles.tabsRow, { height: barTotalHeight, paddingBottom: safeBottom }]}>
           {state.routes.map((route, index) => {
             const { options } = descriptors[route.key];
             const isFocused = state.index === index;
@@ -242,11 +241,9 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: spacing.md,
     backgroundColor: 'transparent',
   },
   barContainer: {
-    height: BAR_HEIGHT + TOP_OFFSET,
     justifyContent: 'flex-end',
     position: 'relative',
   },
@@ -255,12 +252,9 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: BAR_HEIGHT,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.45,
-    shadowRadius: 18,
-    elevation: 14,
+    ...(Platform.OS === 'web'
+      ? ({ filter: 'drop-shadow(0px -4px 12px rgba(0, 0, 0, 0.22))' } as object)
+      : {}),
   },
   floatingCircle: {
     position: 'absolute',
