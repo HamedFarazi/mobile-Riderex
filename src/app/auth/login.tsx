@@ -8,12 +8,12 @@ import {
   View,
 } from 'react-native';
 import { Link, router } from 'expo-router';
-import { Image } from 'expo-image';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { RiderexEmblem } from '@/components/ui/RiderexEmblem';
 import { authApi } from '@/api/auth.api';
 import { getApiErrorMessage } from '@/api/client';
 import { useAuthStore } from '@/stores/auth.store';
@@ -90,14 +90,27 @@ export default function LoginScreen() {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.brandBlock}>
-            <Image
-              source={require('../../../assets/logo-transparent.png')}
-              style={styles.brandLogo}
-              contentFit="contain"
-            />
-            <AppText color={colors.textSecondary} style={styles.subtitle}>
-              برای مدیریت سفارش‌ها و سبد خرید وارد حساب خود شوید
+          <View style={styles.brandCard}>
+            <RiderexEmblem size={64} />
+            <View style={styles.wordmarkWrap}>
+              <View style={styles.wordmarkRow}>
+                <AppText weight="extraBold" color="#FFFFFF" style={styles.wordmarkText}>
+                  RIDE
+                </AppText>
+                <AppText weight="extraBold" color={colors.primary} style={styles.wordmarkText}>
+                  REX
+                </AppText>
+              </View>
+              <AppText weight="medium" color={colors.primary} style={styles.wordmarkSub}>
+                RISE BEYOND LIMITS
+              </AppText>
+            </View>
+            <View style={styles.brandDivider} />
+            <AppText weight="bold" color="#F8FAFC" style={styles.brandTitle}>
+              خوش آمدید
+            </AppText>
+            <AppText color="#94A3B8" style={styles.subtitle}>
+              برای مدیریت سفارش‌ها، آدرس‌ها و تکمیل خرید وارد حساب کاربری خود شوید
             </AppText>
           </View>
 
@@ -204,18 +217,61 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.xl,
   },
-  brandBlock: {
+  brandCard: {
+    backgroundColor: '#0E1016',
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderColor: 'rgba(217, 4, 22, 0.25)',
+    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
     gap: spacing.sm,
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 12px 30px rgba(15, 23, 42, 0.14)',
+      } as object,
+      default: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.16,
+        shadowRadius: 16,
+        elevation: 6,
+      },
+    }),
   },
-  brandLogo: {
-    width: 140,
-    height: 76,
+  wordmarkWrap: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  wordmarkRow: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+  },
+  wordmarkText: {
+    fontSize: 18,
+    letterSpacing: 1.5,
+  },
+  wordmarkSub: {
+    fontSize: 9,
+    letterSpacing: 3,
+  },
+  brandDivider: {
+    width: 48,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: 'rgba(217, 4, 22, 0.55)',
+    marginVertical: 4,
+  },
+  brandTitle: {
+    fontSize: 16,
+    textAlign: 'center',
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: 12.5,
     textAlign: 'center',
+    lineHeight: 20,
+    maxWidth: 280,
   },
   modeSwitch: {
     flexDirection: 'row',
