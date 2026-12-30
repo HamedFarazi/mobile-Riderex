@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Link, router } from 'expo-router';
+import { Image } from 'expo-image';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText } from '@/components/ui/AppText';
@@ -90,9 +91,11 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.brandBlock}>
-            <AppText weight="extraBold" style={styles.brand}>
-              RIDEREX
-            </AppText>
+            <Image
+              source={require('../../../assets/logo-transparent.png')}
+              style={styles.brandLogo}
+              contentFit="contain"
+            />
             <AppText color={colors.textSecondary} style={styles.subtitle}>
               برای مدیریت سفارش‌ها و سبد خرید وارد حساب خود شوید
             </AppText>
@@ -203,13 +206,12 @@ const styles = StyleSheet.create({
   },
   brandBlock: {
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: spacing.sm,
     marginTop: spacing.md,
   },
-  brand: {
-    fontSize: 28,
-    letterSpacing: 2,
-    color: colors.primary,
+  brandLogo: {
+    width: 140,
+    height: 76,
   },
   subtitle: {
     fontSize: 13,

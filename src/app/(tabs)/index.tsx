@@ -84,10 +84,12 @@ export default function HomeScreen() {
       >
         {/* Top Brand Header */}
         <View style={styles.header}>
-          <View>
-            <AppText weight="extraBold" style={styles.brand}>
-              RIDEREX
-            </AppText>
+          <View style={styles.brandRow}>
+            <Image
+              source={require('../../../assets/logo-transparent.png')}
+              style={styles.brandLogo}
+              contentFit="contain"
+            />
             <AppText color={colors.textSecondary} style={styles.subtitle}>
               قطعات و لوازم تخصصی موتورسیکلت
             </AppText>
@@ -306,9 +308,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  brand: {
-    fontSize: 22,
-    letterSpacing: 1.5,
+  brandRow: {
+    gap: 4,
+  },
+  brandLogo: {
+    width: 112,
+    height: 36,
   },
   subtitle: {
     fontSize: 11,
