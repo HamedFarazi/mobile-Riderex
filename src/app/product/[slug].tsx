@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Alert,
   Dimensions,
@@ -42,6 +42,7 @@ export default function ProductDetailScreen() {
   const { slug = '' } = useLocalSearchParams<{ slug: string }>();
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeTab, setActiveTab] = useState<DetailTab>('description');
+  const galleryRef = useRef<FlatList<string>>(null);
   const queryClient = useQueryClient();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
@@ -52,9 +53,14 @@ export default function ProductDetailScreen() {
   });
 
   const addToCartMutation = useMutation({
-    mutationFn: (productId: string) => cartApi.addItem(productId, 1),
-    onSuccess: () => {
+    mutationFn: ({ productId, buyNow }: { productId: string; buyNow?: boolean }) =>
+      cartApi.addItem(productId, 1).then((cart) => ({ cart, buyNow })),
+    onSuccess: ({ buyNow }) => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
+      if (buyNow) {
+        router.push('/checkout');
+        return;
+      }
       Alert.alert('به سبد خرید اضافه شد', 'محصول با موفقیت به سبد خرید شما اضافه شد.', [
         { text: 'ادامه خرید', style: 'cancel' },
         { text: 'مشاهده سبد خرید', onPress: () => router.push('/(tabs)/cart') },
@@ -124,11 +130,12 @@ export default function ProductDetailScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Hero Image Gallery */}
-        <View style={styles.galleryWrapper}>
-          {images.length > 0 ? (
-            <>
+        {/* Hero Image Gallery + Thumbnail Switcher */}
+        <View style={styles.gallerySection}>
+          <View style={styles.galleryWrapper}>
+            {images.length > 0 ? (
               <FlatList
+                ref={galleryRef}
                 data={images}
                 keyExtractor={(uri, idx) => `${uri}-${idx}`}
                 horizontal
@@ -142,22 +149,36 @@ export default function ProductDetailScreen() {
                   <Image source={{ uri: item }} style={styles.galleryImage} contentFit="contain" />
                 )}
               />
-              {images.length > 1 ? (
-                <View style={styles.dotsRow}>
-                  {images.map((_, idx) => (
-                    <View
-                      key={idx}
-                      style={[styles.dot, idx === activeSlide && styles.dotActive]}
-                    />
-                  ))}
-                </View>
-              ) : null}
-            </>
-          ) : (
-            <View style={styles.imagePlaceholder}>
-              <Package color={colors.textMuted} size={48} />
-            </View>
-          )}
+            ) : (
+              <View style={styles.imagePlaceholder}>
+                <Package color={colors.textMuted} size={48} />
+              </View>
+            )}
+          </View>
+
+          {images.length > 1 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.thumbsRow}
+            >
+              {images.map((uri, idx) => {
+                const active = idx === activeSlide;
+                return (
+                  <Pressable
+                    key={`thumb-${idx}`}
+                    onPress={() => {
+                      setActiveSlide(idx);
+                      galleryRef.current?.scrollToIndex({ index: idx, animated: true });
+                    }}
+                    style={[styles.thumbBox, active && styles.thumbBoxActive]}
+                  >
+                    <Image source={{ uri }} style={styles.thumbImg} contentFit="cover" />
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : null}
         </View>
 
         {/* Rounded-Top Bottom Sheet */}
@@ -304,7 +325,7 @@ export default function ProductDetailScreen() {
         </View>
       </ScrollView>
 
-      {/* Bottom Action Bar */}
+      {/* Bottom Action Bar (Figma dual actions: Add to Cart + Buy Now) */}
       <View style={styles.bottomBar}>
         <View style={styles.priceColumn}>
           {compareAtPrice ? (
@@ -326,26 +347,49 @@ export default function ProductDetailScreen() {
           </AppText>
         </View>
 
-        <Button
-          title={available ? 'افزودن به سبد خرید' : 'ناموجود'}
-          disabled={!available}
-          loading={addToCartMutation.isPending}
-          onPress={() => {
-            if (!isAuthenticated) {
-              Alert.alert(
-                'نیاز به ورود',
-                'برای افزودن محصول به سبد خرید ابتدا وارد حساب کاربری خود شوید.',
-                [
-                  { text: 'انصراف', style: 'cancel' },
-                  { text: 'ورود به حساب', onPress: () => router.push('/auth/login') },
-                ]
-              );
-              return;
-            }
-            addToCartMutation.mutate(product.id);
-          }}
-          style={styles.addBtn}
-        />
+        <View style={styles.actionBtns}>
+          <Button
+            title="افزودن به سبد"
+            variant="secondary"
+            disabled={!available}
+            loading={addToCartMutation.isPending}
+            onPress={() => {
+              if (!isAuthenticated) {
+                Alert.alert(
+                  'نیاز به ورود',
+                  'برای افزودن محصول به سبد خرید ابتدا وارد حساب کاربری خود شوید.',
+                  [
+                    { text: 'انصراف', style: 'cancel' },
+                    { text: 'ورود به حساب', onPress: () => router.push('/auth/login') },
+                  ]
+                );
+                return;
+              }
+              addToCartMutation.mutate({ productId: product.id, buyNow: false });
+            }}
+            style={styles.cartBtn}
+          />
+          <Button
+            title={available ? 'خرید فوری' : 'ناموجود'}
+            disabled={!available}
+            loading={addToCartMutation.isPending}
+            onPress={() => {
+              if (!isAuthenticated) {
+                Alert.alert(
+                  'نیاز به ورود',
+                  'برای خرید محصول ابتدا وارد حساب کاربری خود شوید.',
+                  [
+                    { text: 'انصراف', style: 'cancel' },
+                    { text: 'ورود به حساب', onPress: () => router.push('/auth/login') },
+                  ]
+                );
+                return;
+              }
+              addToCartMutation.mutate({ productId: product.id, buyNow: true });
+            }}
+            style={styles.buyBtn}
+          />
+        </View>
       </View>
     </ScreenContainer>
   );
@@ -384,38 +428,43 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
   },
+  gallerySection: {
+    paddingBottom: spacing.md,
+    gap: spacing.sm,
+  },
   galleryWrapper: {
     width: SCREEN_WIDTH,
-    height: 270,
+    height: 240,
     position: 'relative',
   },
   galleryImage: {
     width: SCREEN_WIDTH,
-    height: 270,
+    height: 240,
   },
   imagePlaceholder: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dotsRow: {
-    position: 'absolute',
-    bottom: spacing.md,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 6,
+  thumbsRow: {
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
   },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.textMuted,
+  thumbBox: {
+    width: 56,
+    height: 56,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    overflow: 'hidden',
   },
-  dotActive: {
-    width: 18,
-    backgroundColor: colors.primary,
+  thumbBoxActive: {
+    borderColor: colors.primary,
+  },
+  thumbImg: {
+    width: '100%',
+    height: '100%',
   },
   sheet: {
     flex: 1,
@@ -575,9 +624,19 @@ const styles = StyleSheet.create({
     fontSize: 10,
   },
   finalPrice: {
-    fontSize: 16,
+    fontSize: 15,
   },
-  addBtn: {
+  actionBtns: {
     flex: 1,
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  cartBtn: {
+    flex: 1,
+    paddingHorizontal: spacing.sm,
+  },
+  buyBtn: {
+    flex: 1,
+    paddingHorizontal: spacing.sm,
   },
 });

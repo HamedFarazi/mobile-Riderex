@@ -7,10 +7,11 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, CreditCard, MapPin, Plus } from 'lucide-react-native';
+import { CheckCircle2, CreditCard, MapPin, Package, Plus, Store, Truck } from 'lucide-react-native';
 
 import { cartApi } from '@/api/cart.api';
 import { getApiErrorMessage } from '@/api/client';
@@ -24,10 +25,14 @@ import { Input } from '@/components/ui/Input';
 import { ErrorView, LoadingView } from '@/components/ui/StateViews';
 import { PAYMENT_DEEP_LINK_URI } from '@/config/constants';
 import { formatToman, toPersianDigits } from '@/utils/format';
+import { getProductImages, getProductPricing } from '@/utils/media';
 import { colors, radii, spacing } from '@/theme/tokens';
+
+type ShippingMethod = 'delivery' | 'pickup';
 
 export default function CheckoutScreen() {
   const queryClient = useQueryClient();
+  const [shippingMethod, setShippingMethod] = useState<ShippingMethod>('delivery');
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -143,6 +148,116 @@ export default function CheckoutScreen() {
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.content}>
+            {/* Cart Items Mini Preview (Figma Checkout style) */}
+            {(cartQuery.data?.items ?? []).length > 0 ? (
+              <View style={styles.itemsStrip}>
+                {(cartQuery.data?.items ?? []).map((item) => {
+                  const thumb = item.product ? getProductImages(item.product)[0] : null;
+                  const unitPrice =
+                    item.unitPrice ??
+                    item.price ??
+                    (item.product ? getProductPricing(item.product).finalPrice : 0);
+                  return (
+                    <View key={item.id} style={styles.miniItemRow}>
+                      {thumb ? (
+                        <Image source={{ uri: thumb }} style={styles.miniThumb} contentFit="cover" />
+                      ) : (
+                        <View style={styles.miniThumbPlaceholder}>
+                          <Package color={colors.textMuted} size={18} />
+                        </View>
+                      )}
+                      <View style={styles.miniInfo}>
+                        <AppText weight="bold" style={styles.miniTitle} numberOfLines={1}>
+                          {item.product?.name || item.product?.title || 'محصول رایدرکس'}
+                        </AppText>
+                        <AppText color={colors.textSecondary} style={styles.miniMeta}>
+                          {toPersianDigits(item.quantity)} عدد • {formatToman(unitPrice * item.quantity)}
+                        </AppText>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+
+            {/* Shipping Method Segmented Control (Figma-inspired) */}
+            <View style={styles.segmentSection}>
+              <AppText weight="bold" style={styles.sectionTitle}>
+                روش ارسال
+              </AppText>
+              <View style={styles.segmentedControl}>
+                <Pressable
+                  onPress={() => setShippingMethod('delivery')}
+                  style={[
+                    styles.segmentBtn,
+                    shippingMethod === 'delivery' && styles.segmentBtnActive,
+                  ]}
+                >
+                  <Truck
+                    color={
+                      shippingMethod === 'delivery'
+                        ? colors.textOnPrimary
+                        : colors.textSecondary
+                    }
+                    size={16}
+                  />
+                  <AppText
+                    weight={shippingMethod === 'delivery' ? 'bold' : 'medium'}
+                    color={
+                      shippingMethod === 'delivery'
+                        ? colors.textOnPrimary
+                        : colors.textSecondary
+                    }
+                    style={styles.segmentText}
+                  >
+                    ارسال به آدرس
+                  </AppText>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => setShippingMethod('pickup')}
+                  style={[
+                    styles.segmentBtn,
+                    shippingMethod === 'pickup' && styles.segmentBtnActive,
+                  ]}
+                >
+                  <Store
+                    color={
+                      shippingMethod === 'pickup'
+                        ? colors.textOnPrimary
+                        : colors.textSecondary
+                    }
+                    size={16}
+                  />
+                  <AppText
+                    weight={shippingMethod === 'pickup' ? 'bold' : 'medium'}
+                    color={
+                      shippingMethod === 'pickup'
+                        ? colors.textOnPrimary
+                        : colors.textSecondary
+                    }
+                    style={styles.segmentText}
+                  >
+                    تحویل حضوری
+                  </AppText>
+                </Pressable>
+              </View>
+            </View>
+
+            {shippingMethod === 'pickup' ? (
+              <View style={styles.pickupCard}>
+                <Store color={colors.primary} size={20} />
+                <View style={styles.pickupInfo}>
+                  <AppText weight="bold" style={styles.pickupTitle}>
+                    تحویل حضوری در فروشگاه رایدرکس
+                  </AppText>
+                  <AppText color={colors.textSecondary} style={styles.pickupDesc}>
+                    سفارش شما بدون هزینه ارسال آماده تحویل حضوری خواهد بود. (آدرس انتخابی زیر جهت ثبت فاکتور استفاده می‌شود.)
+                  </AppText>
+                </View>
+              </View>
+            ) : null}
+
             {/* Address Selection */}
             <View style={styles.sectionHeader}>
               <View style={styles.sectionTitleRow}>
@@ -290,6 +405,91 @@ const styles = StyleSheet.create({
   content: {
     padding: spacing.lg,
     gap: spacing.lg,
+  },
+  itemsStrip: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  miniItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  miniThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
+  },
+  miniThumbPlaceholder: {
+    width: 48,
+    height: 48,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  miniInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  miniTitle: {
+    fontSize: 13,
+  },
+  miniMeta: {
+    fontSize: 11,
+  },
+  segmentSection: {
+    gap: spacing.sm,
+  },
+  segmentedControl: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    padding: 4,
+    gap: 4,
+  },
+  segmentBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: radii.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  segmentBtnActive: {
+    backgroundColor: colors.primary,
+  },
+  segmentText: {
+    fontSize: 13,
+  },
+  pickupCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    backgroundColor: colors.primaryMuted,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+  },
+  pickupInfo: {
+    flex: 1,
+    gap: 3,
+  },
+  pickupTitle: {
+    fontSize: 13,
+  },
+  pickupDesc: {
+    fontSize: 12,
+    lineHeight: 19,
   },
   sectionHeader: {
     flexDirection: 'row',

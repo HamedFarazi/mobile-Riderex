@@ -68,6 +68,16 @@ export default function HomeScreen() {
       }),
   });
 
+  const popularQuery = useQuery({
+    queryKey: ['products', 'popular'],
+    queryFn: () =>
+      catalogApi.getProducts({
+        page: 1,
+        limit: 8,
+        sort: 'popular',
+      }),
+  });
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await Promise.all([
@@ -75,14 +85,16 @@ export default function HomeScreen() {
       categoriesQuery.refetch(),
       modelsQuery.refetch(),
       productsQuery.refetch(),
+      popularQuery.refetch(),
     ]);
     setRefreshing(false);
-  }, [bannersQuery, categoriesQuery, modelsQuery, productsQuery]);
+  }, [bannersQuery, categoriesQuery, modelsQuery, productsQuery, popularQuery]);
 
   const banners = bannersQuery.data ?? [];
   const categories = categoriesQuery.data ?? [];
   const models = modelsQuery.data ?? [];
   const products = productsQuery.data?.items ?? [];
+  const popularProducts = popularQuery.data?.items ?? [];
 
   const isInitialLoading =
     productsQuery.isLoading &&
@@ -327,6 +339,37 @@ export default function HomeScreen() {
                       </Pressable>
                     );
                   })}
+                </ScrollView>
+              </View>
+            ) : null}
+
+            {/* Hot Sales / Popular Horizontal Strip (Figma Ecommerce-inspired) */}
+            {popularProducts.length > 0 && !selectedCategory && !selectedModel ? (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <AppText weight="bold" style={styles.sectionTitle}>
+                    پرفروش‌ترین‌ها
+                  </AppText>
+                  <Pressable
+                    onPress={() => router.push('/catalog/products')}
+                    style={styles.seeAllBtn}
+                  >
+                    <AppText weight="medium" color={colors.primary} style={styles.seeAllText}>
+                      همه
+                    </AppText>
+                    <ChevronLeft color={colors.primary} size={16} />
+                  </Pressable>
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.horizontalProductsRow}
+                >
+                  {popularProducts.map((item) => (
+                    <View key={`pop-${item.id || item.slug}`} style={styles.horizontalCardWrap}>
+                      <ProductCard product={item} />
+                    </View>
+                  ))}
                 </ScrollView>
               </View>
             ) : null}
@@ -607,6 +650,13 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12,
+  },
+  horizontalProductsRow: {
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+  },
+  horizontalCardWrap: {
+    width: 156,
   },
   productsGrid: {
     paddingHorizontal: spacing.lg,
