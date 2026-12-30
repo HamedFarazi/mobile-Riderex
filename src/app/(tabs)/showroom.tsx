@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { WebView, type WebViewProps } from 'react-native-webview';
-import { Box, RefreshCw } from 'lucide-react-native';
+import { Box, ExternalLink, RefreshCw } from 'lucide-react-native';
 
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { AppText } from '@/components/ui/AppText';
@@ -122,11 +122,31 @@ export default function ShowroomScreen() {
             onRetry={handleReload}
           />
         ) : Platform.OS === 'web' ? (
-          <iframe
-            src={showroomUrl}
-            style={{ width: '100%', height: '100%', border: 'none', backgroundColor: '#0B0B0D' }}
-            title="Riderex 3D Showroom"
-          />
+          <View style={styles.webFallbackCard}>
+            <View style={styles.webFallbackIcon}>
+              <Box color={colors.primary} size={36} />
+            </View>
+            <AppText weight="bold" style={styles.webFallbackTitle}>
+              نمایشگاه سه‌بعدی در نسخه وب
+            </AppText>
+            <AppText color={colors.textSecondary} style={styles.webFallbackDesc}>
+              سرور رایدرکس اجازه نمایش در iframe روی localhost را نمی‌دهد (CSP frame-ancestors).
+              در نسخه موبایل اندروید و iOS این صفحه مستقیماً داخل اپ باز می‌شود.
+            </AppText>
+            <Pressable
+              onPress={() => {
+                if (typeof window !== 'undefined') {
+                  window.open(showroomUrl, '_blank', 'noopener,noreferrer');
+                }
+              }}
+              style={({ pressed }) => [styles.webOpenBtn, pressed && { opacity: 0.85 }]}
+            >
+              <ExternalLink color={colors.textOnPrimary} size={18} />
+              <AppText weight="bold" color={colors.textOnPrimary} style={styles.webOpenBtnText}>
+                باز کردن نمایشگاه سه‌بعدی در تب جدید
+              </AppText>
+            </Pressable>
+          </View>
         ) : (
           <>
             <NativeWebView
@@ -252,6 +272,48 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   loadingText: {
+    fontSize: 13,
+  },
+  webFallbackCard: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    paddingBottom: 96,
+    gap: spacing.md,
+  },
+  webFallbackIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 20,
+    backgroundColor: colors.primaryMuted,
+    borderWidth: 1,
+    borderColor: 'rgba(217, 4, 22, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  webFallbackTitle: {
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  webFallbackDesc: {
+    fontSize: 13,
+    lineHeight: 21,
+    textAlign: 'center',
+    maxWidth: 340,
+  },
+  webOpenBtn: {
+    marginTop: spacing.sm,
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: 12,
+    borderRadius: radii.full,
+  },
+  webOpenBtnText: {
     fontSize: 13,
   },
 });
