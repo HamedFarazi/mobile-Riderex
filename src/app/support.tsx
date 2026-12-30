@@ -1,5 +1,6 @@
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useQuery } from '@tanstack/react-query';
 import {
   AtSign,
@@ -102,11 +103,89 @@ export default function SupportScreen() {
         <ErrorView onRetry={() => contactQuery.refetch()} />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
+          {/* Brand Story Hero Card (from riderex.ir) */}
+          <View style={styles.brandCard}>
+            <Image
+              source={{ uri: resolveMediaUrl('/images/brand-story-dark-bg.jpg') ?? undefined }}
+              style={styles.brandBgImg}
+              contentFit="cover"
+            />
+            <View style={styles.brandRadialOverlay} pointerEvents="none">
+              <Svg width="100%" height="100%" preserveAspectRatio="none">
+                <Defs>
+                  <RadialGradient id="brandOverlay" cx="50%" cy="50%" r="70%">
+                    <Stop offset="0%" stopColor="#0A0B0E" stopOpacity="0.72" />
+                    <Stop offset="60%" stopColor="#0A0B0E" stopOpacity="0.38" />
+                    <Stop offset="100%" stopColor="#0A0B0E" stopOpacity="0.28" />
+                  </RadialGradient>
+                </Defs>
+                <Rect width="100%" height="100%" fill="url(#brandOverlay)" />
+              </Svg>
+            </View>
+
+            <View style={styles.brandContent}>
+              <View style={styles.brandWordmarkRow}>
+                <AppText weight="extraBold" color="#FFFFFF" style={styles.brandWordmark}>
+                  RIDE
+                </AppText>
+                <AppText weight="extraBold" color={colors.primary} style={styles.brandWordmark}>
+                  REX
+                </AppText>
+              </View>
+
+              <View style={styles.brandTaglineRow}>
+                <Svg width={44} height={2}>
+                  <Defs>
+                    <SvgLinearGradient id="lineL" x1="0" y1="0" x2="1" y2="0">
+                      <Stop offset="0%" stopColor="#D90416" stopOpacity="0" />
+                      <Stop offset="100%" stopColor="#D90416" stopOpacity="1" />
+                    </SvgLinearGradient>
+                  </Defs>
+                  <Rect width="44" height="2" fill="url(#lineL)" />
+                </Svg>
+                <AppText weight="extraBold" color="#FFFFFF" style={styles.brandTaglineText}>
+                  <AppText weight="extraBold" color={colors.primary} style={styles.brandTaglineText}>
+                    |{' '}
+                  </AppText>
+                  قدرت در مسیر
+                  <AppText weight="extraBold" color={colors.primary} style={styles.brandTaglineText}>
+                    {' '}|
+                  </AppText>
+                </AppText>
+                <Svg width={44} height={2}>
+                  <Defs>
+                    <SvgLinearGradient id="lineR" x1="0" y1="0" x2="1" y2="0">
+                      <Stop offset="0%" stopColor="#D90416" stopOpacity="1" />
+                      <Stop offset="100%" stopColor="#D90416" stopOpacity="0" />
+                    </SvgLinearGradient>
+                  </Defs>
+                  <Rect width="44" height="2" fill="url(#lineR)" />
+                </Svg>
+              </View>
+
+              <AppText color="#E2E8F0" style={styles.brandMission}>
+                هر موتورسوار شایسته دسترسی به قطعات باکیفیت، اصیل و قابل اعتماد است. چون پشت هر
+                سواری مطمئن، انتخاب درست قطعات قرار دارد.
+              </AppText>
+
+              <View style={styles.brandPillRow}>
+                <View style={styles.brandPill}>
+                  <AppText weight="bold" color="#FF4D5A" style={styles.brandPillText}>
+                    RIDE WITH CONFIDENCE.
+                  </AppText>
+                </View>
+              </View>
+            </View>
+          </View>
+
           {/* Contact Information Card (Warm Riderex Light Card matching website) */}
           <View style={styles.contactCard}>
-            <AppText weight="bold" color="#17191E" style={styles.cardTitle}>
-              اطلاعات تماس
-            </AppText>
+            <View style={styles.cardHeaderRow}>
+              <View style={styles.cardHeaderAccent} />
+              <AppText weight="bold" color="#17191E" style={styles.cardTitle}>
+                اطلاعات تماس
+              </AppText>
+            </View>
 
             {phones.length > 0 ? (
               <View style={styles.rowBlock}>
@@ -117,14 +196,15 @@ export default function SupportScreen() {
                   <AppText weight="bold" color="#17191E" style={styles.infoTitle}>
                     تلفن پشتیبانی و فروش
                   </AppText>
-                  <View style={styles.phoneList}>
+                  <View style={styles.phoneChipsRow}>
                     {phones.map((num) => (
                       <Pressable
                         key={num}
                         onPress={() => Linking.openURL(`tel:${num}`)}
-                        hitSlop={4}
+                        style={({ pressed }) => [styles.phoneChip, pressed && { opacity: 0.78 }]}
                       >
-                        <AppText weight="medium" color="#737782" style={styles.phoneText}>
+                        <Phone color={colors.primary} size={12} />
+                        <AppText weight="bold" color="#17191E" style={styles.phoneText}>
                           {num}
                         </AppText>
                       </Pressable>
@@ -145,12 +225,12 @@ export default function SupportScreen() {
                   </AppText>
                   <Pressable
                     onPress={() => Linking.openURL(instagramItem.url)}
-                    style={styles.inlineLink}
+                    style={({ pressed }) => [styles.phoneChip, pressed && { opacity: 0.78 }]}
                   >
-                    <AppText weight="medium" color="#737782" style={styles.handleText}>
+                    <ExternalLink color={colors.primary} size={12} />
+                    <AppText weight="bold" color="#17191E" style={styles.handleText}>
                       @riderex.ir
                     </AppText>
-                    <ExternalLink color="#737782" size={13} />
                   </Pressable>
                 </View>
               </View>
@@ -275,6 +355,70 @@ const styles = StyleSheet.create({
     gap: spacing.xl,
     paddingBottom: spacing.xxxl,
   },
+  brandCard: {
+    borderRadius: radii.xl,
+    backgroundColor: '#0A0B0E',
+    overflow: 'hidden',
+    position: 'relative',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xxl,
+    shadowColor: '#0A0B0E',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.24,
+    shadowRadius: 20,
+    elevation: 8,
+  },
+  brandBgImg: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0.95,
+  },
+  brandRadialOverlay: {
+    ...StyleSheet.absoluteFill,
+  },
+  brandContent: {
+    alignItems: 'center',
+    gap: spacing.md,
+    zIndex: 2,
+  },
+  brandWordmarkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  brandWordmark: {
+    fontSize: 30,
+    fontStyle: 'italic',
+    letterSpacing: -1,
+    lineHeight: 34,
+  },
+  brandTaglineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  brandTaglineText: {
+    fontSize: 14,
+  },
+  brandMission: {
+    fontSize: 12,
+    lineHeight: 21,
+    textAlign: 'center',
+    maxWidth: 320,
+  },
+  brandPillRow: {
+    paddingTop: 2,
+  },
+  brandPill: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 5,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: 'rgba(217, 4, 22, 0.8)',
+    backgroundColor: 'rgba(10, 11, 14, 0.65)',
+  },
+  brandPillText: {
+    fontSize: 10,
+    letterSpacing: 1.8,
+  },
   contactCard: {
     backgroundColor: '#EFE9E9',
     borderWidth: 1,
@@ -287,6 +431,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 16,
     elevation: 3,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  cardHeaderAccent: {
+    width: 4,
+    height: 18,
+    borderRadius: 2,
+    backgroundColor: colors.primary,
   },
   cardTitle: {
     fontSize: 17,
@@ -313,27 +468,34 @@ const styles = StyleSheet.create({
   },
   infoCol: {
     flex: 1,
-    gap: 4,
+    gap: 6,
+    alignItems: 'flex-start',
   },
   infoTitle: {
     fontSize: 14,
   },
-  phoneList: {
-    gap: 2,
-    alignItems: 'flex-end',
+  phoneChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  phoneChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(217, 4, 22, 0.22)',
   },
   phoneText: {
-    fontSize: 13,
+    fontSize: 12,
     writingDirection: 'ltr',
   },
-  inlineLink: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    alignSelf: 'flex-end',
-    gap: 6,
-  },
   handleText: {
-    fontSize: 13,
+    fontSize: 12,
     writingDirection: 'ltr',
   },
   infoDesc: {
