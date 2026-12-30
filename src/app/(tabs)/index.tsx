@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import {
   Dimensions,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -401,6 +402,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
     height: '100%',
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as object) : {}),
   },
   clearBtn: {
     padding: 4,

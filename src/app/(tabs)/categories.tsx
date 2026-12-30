@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -280,6 +281,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'right',
     writingDirection: 'rtl',
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as object) : {}),
   },
   tabsRow: {
     flexDirection: 'row',

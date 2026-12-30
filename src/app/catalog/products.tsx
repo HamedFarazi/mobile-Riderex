@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -191,6 +192,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'right',
     writingDirection: 'rtl',
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as object) : {}),
   },
   sortRow: {
     gap: spacing.sm,
