@@ -90,6 +90,9 @@ export default function SupportScreen() {
   ].filter((p, i, arr): p is string => Boolean(p) && arr.indexOf(p) === i);
 
   const instagramItem = socials.find((s) => s.key === 'instagram');
+  const neshanUrl =
+    socials.find((s) => s.key === 'neshan')?.url ||
+    'https://neshan.org/maps/share/sbQUKiIxuxqj';
   const workingLine1 = contact?.workingHoursLine1 || contact?.workingHours;
   const workingLine2 = contact?.workingHoursLine2;
 
@@ -237,19 +240,34 @@ export default function SupportScreen() {
             ) : null}
 
             {contact?.address ? (
-              <View style={[styles.rowBlock, styles.rowDivider]}>
+              <Pressable
+                onPress={() => Linking.openURL(neshanUrl)}
+                style={({ pressed }) => [
+                  styles.rowBlock,
+                  styles.rowDivider,
+                  pressed && { opacity: 0.78 },
+                ]}
+              >
                 <View style={styles.iconBox}>
                   <MapPin color={colors.primary} size={18} />
                 </View>
                 <View style={styles.infoCol}>
-                  <AppText weight="bold" color="#17191E" style={styles.infoTitle}>
-                    آدرس فروشگاه
-                  </AppText>
+                  <View style={styles.addressHeaderRow}>
+                    <AppText weight="bold" color="#17191E" style={styles.infoTitle}>
+                      آدرس فروشگاه
+                    </AppText>
+                    <View style={styles.mapBadge}>
+                      <ExternalLink color={colors.primary} size={11} />
+                      <AppText weight="bold" color={colors.primary} style={styles.mapBadgeText}>
+                        مسیریابی
+                      </AppText>
+                    </View>
+                  </View>
                   <AppText color="#737782" style={styles.infoDesc}>
                     {contact.address}
                   </AppText>
                 </View>
-              </View>
+              </Pressable>
             ) : null}
 
             {workingLine1 || workingLine2 ? (
@@ -527,6 +545,26 @@ const styles = StyleSheet.create({
   infoDesc: {
     fontSize: 13,
     lineHeight: 22,
+  },
+  addressHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  mapBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radii.full,
+    backgroundColor: 'rgba(217, 4, 22, 0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(217, 4, 22, 0.25)',
+  },
+  mapBadgeText: {
+    fontSize: 10,
   },
   socialsSection: {
     gap: spacing.md,
