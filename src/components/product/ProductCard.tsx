@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Package } from 'lucide-react-native';
+import { Heart, Package } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Product } from '@/types/api.types';
 import { formatToman, toPersianDigits } from '@/utils/format';
@@ -14,6 +15,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, style }: ProductCardProps) {
+  const [liked, setLiked] = useState(false);
   const images = getProductImages(product);
   const coverUrl = images[0] ?? null;
   const { finalPrice, compareAtPrice, discountPercent } = getProductPricing(product);
@@ -56,6 +58,22 @@ export function ProductCard({ product, style }: ProductCardProps) {
             </AppText>
           </View>
         ) : null}
+
+        <Pressable
+          onPress={(e) => {
+            e.stopPropagation();
+            setLiked((prev) => !prev);
+          }}
+          style={styles.heartBtn}
+          hitSlop={8}
+        >
+          <Heart
+            color={liked ? colors.primary : colors.textPrimary}
+            fill={liked ? colors.primary : 'transparent'}
+            size={16}
+            strokeWidth={2}
+          />
+        </Pressable>
 
         {!available ? (
           <View style={styles.outOfStockOverlay}>
@@ -100,7 +118,7 @@ export function ProductCard({ product, style }: ProductCardProps) {
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(34, 40, 52, 0.90)',
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.xl,
@@ -138,6 +156,17 @@ const styles = StyleSheet.create({
   },
   discountText: {
     fontSize: 10,
+  },
+  heartBtn: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    width: 30,
+    height: 30,
+    borderRadius: radii.full,
+    backgroundColor: 'rgba(36, 44, 59, 0.65)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   outOfStockOverlay: {
     ...StyleSheet.absoluteFill,

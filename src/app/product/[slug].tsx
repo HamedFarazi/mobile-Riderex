@@ -27,6 +27,7 @@ import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
+import { DiagonalBackdrop } from '@/components/ui/DiagonalBackdrop';
 import { ErrorView, LoadingView } from '@/components/ui/StateViews';
 import { useAuthStore } from '@/stores/auth.store';
 import { formatToman, toPersianDigits } from '@/utils/format';
@@ -104,6 +105,7 @@ export default function ProductDetailScreen() {
 
   return (
     <ScreenContainer edges={['top', 'bottom']}>
+      <DiagonalBackdrop variant="product" />
       {/* Floating Figma-style Top Bar */}
       <View style={styles.floatingHeader}>
         <Pressable

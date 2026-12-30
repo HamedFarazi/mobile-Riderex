@@ -1,19 +1,20 @@
 export const colors = {
   // Brand
   primary: '#D90416',
+  primaryLight: '#EF233C',
   primaryHover: '#B80312',
-  primaryMuted: 'rgba(217, 4, 22, 0.14)',
-  primaryBorder: 'rgba(217, 4, 22, 0.35)',
+  primaryMuted: 'rgba(217, 4, 22, 0.16)',
+  primaryBorder: 'rgba(217, 4, 22, 0.42)',
 
-  // Dark Surfaces (Figma-inspired obsidian & slate depth)
-  background: '#0B0B0D',
-  surface: '#15171F',
-  surfaceElevated: '#1D202B',
-  surfaceHighlight: '#252936',
+  // Dark Surfaces (Figma Slate-Navy Palette: #242C3B, #353F54, #222834)
+  background: '#242C3B',
+  surface: '#222834',
+  surfaceElevated: '#2E3647',
+  surfaceHighlight: '#353F54',
 
   // Borders
-  border: 'rgba(255, 255, 255, 0.08)',
-  borderSubtle: 'rgba(255, 255, 255, 0.05)',
+  border: 'rgba(255, 255, 255, 0.10)',
+  borderSubtle: 'rgba(255, 255, 255, 0.06)',
 
   // Text
   textPrimary: '#F5F5F7',

@@ -19,6 +19,7 @@ import { catalogApi } from '@/api/catalog.api';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ProductCard } from '@/components/product/ProductCard';
 import { AppText } from '@/components/ui/AppText';
+import { DiagonalBackdrop } from '@/components/ui/DiagonalBackdrop';
 import { EmptyView, ErrorView, LoadingView } from '@/components/ui/StateViews';
 import { colors, fonts, radii, spacing } from '@/theme/tokens';
 import { resolveMediaUrl } from '@/utils/media';
@@ -91,6 +92,7 @@ export default function HomeScreen() {
 
   return (
     <ScreenContainer>
+      <DiagonalBackdrop variant="home" />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
