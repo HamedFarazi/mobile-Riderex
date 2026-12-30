@@ -22,9 +22,9 @@ export function DiagonalBackdrop({ variant = 'home' }: DiagonalBackdropProps) {
           </LinearGradient>
         </Defs>
         {variant === 'home' ? (
-          <Polygon points="300,110 390,65 390,600 15,600" fill="url(#riderexDiag)" />
+          <Polygon points="390,65 390,600 20,600" fill="url(#riderexDiag)" />
         ) : (
-          <Polygon points="235,0 390,0 390,600 45,600" fill="url(#riderexDiag)" />
+          <Polygon points="390,0 390,600 45,600" fill="url(#riderexDiag)" />
         )}
       </Svg>
     </View>
