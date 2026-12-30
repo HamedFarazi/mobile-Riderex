@@ -138,6 +138,7 @@ export interface Product {
   inStock?: boolean;
   isInStock?: boolean;
   isAvailable?: boolean;
+  isFeatured?: boolean;
   primaryImage?: string | null;
   image?: string;
   imageUrl?: string;

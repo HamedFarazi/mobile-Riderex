@@ -74,7 +74,7 @@ export default function HomeScreen() {
     queryFn: () =>
       catalogApi.getProducts({
         page: 1,
-        limit: 12,
+        limit: 24,
         category: selectedCategory,
       }),
   });
@@ -104,7 +104,10 @@ export default function HomeScreen() {
   const banners = bannersQuery.data ?? [];
   const stories = storiesQuery.data ?? [];
   const categories = categoriesQuery.data ?? [];
-  const products = productsQuery.data?.items ?? [];
+  const rawProducts = productsQuery.data?.items ?? [];
+  const products = [...rawProducts].sort(
+    (a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured))
+  );
   const popularProducts = popularQuery.data?.items ?? [];
 
   const isInitialLoading =
