@@ -15,13 +15,15 @@ const CLOTH_HTML = `<!DOCTYPE html>
     html, body {
       width: 100%;
       height: 100%;
+      margin: 0;
+      padding: 0;
       overflow: hidden;
       background: transparent;
     }
     canvas {
       display: block;
-      width: 100%;
-      height: 100%;
+      width: 100% !important;
+      height: 100% !important;
       background: transparent;
     }
   </style>
@@ -224,26 +226,34 @@ const CLOTH_HTML = `<!DOCTYPE html>
         geo.computeVertexNormals();
       }
 
+      let lastW = 0, lastH = 0;
+
       function fit() {
-        const w = window.innerWidth || document.documentElement.clientWidth || 340;
-        const h = window.innerHeight || document.documentElement.clientHeight || 200;
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.round(rect.width) || window.innerWidth || document.documentElement.clientWidth || 340;
+        const h = Math.round(rect.height) || window.innerHeight || document.documentElement.clientHeight || 220;
         if (w <= 10 || h <= 10) return;
+        if (w === lastW && h === lastH && camera) return;
+        lastW = w;
+        lastH = h;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(w, h, false);
         const aspect = w / h;
         camera = new THREE.PerspectiveCamera(42, aspect, 0.1, 100);
         const vFit = (BH / 2) / Math.tan((42 * Math.PI) / 360);
         const hFit = (BW / 2) / Math.tan((42 * Math.PI) / 360) / aspect;
-        camera.position.set(0, 0.05, Math.max(vFit, hFit) * 1.16 + 0.4);
-        camera.lookAt(0, 0, 0);
+        camera.position.set(0, -0.08, Math.max(vFit, hFit) * 1.04);
+        camera.lookAt(0, -0.08, 0);
       }
 
       window.addEventListener('resize', fit);
       window.addEventListener('load', fit);
       if (window.ResizeObserver) {
-        new ResizeObserver(() => fit()).observe(document.body);
+        new ResizeObserver(() => fit()).observe(canvas);
       }
       fit();
       setTimeout(fit, 60);
+      setTimeout(fit, 250);
 
       let t = 0;
       let raf = 0;
@@ -251,6 +261,7 @@ const CLOTH_HTML = `<!DOCTYPE html>
 
       function loop() {
         if (!running) return;
+        fit();
         t += DT;
         step(t);
         commit();
@@ -302,7 +313,7 @@ export function KineticClothFlag() {
 const styles = StyleSheet.create({
   wrap: {
     width: '100%',
-    height: 210,
+    height: 230,
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: 'transparent',
