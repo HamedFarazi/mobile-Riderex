@@ -5,15 +5,15 @@ export const colors = {
   primaryMuted: 'rgba(217, 4, 22, 0.14)',
   primaryBorder: 'rgba(217, 4, 22, 0.35)',
 
-  // Dark Surfaces
+  // Dark Surfaces (Figma-inspired obsidian & slate depth)
   background: '#0B0B0D',
-  surface: '#141418',
-  surfaceElevated: '#1C1C22',
-  surfaceHighlight: '#24242D',
+  surface: '#15171F',
+  surfaceElevated: '#1D202B',
+  surfaceHighlight: '#252936',
 
   // Borders
-  border: '#262630',
-  borderSubtle: '#1B1B22',
+  border: 'rgba(255, 255, 255, 0.08)',
+  borderSubtle: 'rgba(255, 255, 255, 0.05)',
 
   // Text
   textPrimary: '#F5F5F7',

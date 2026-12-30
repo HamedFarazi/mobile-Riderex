@@ -212,14 +212,14 @@ function CartItemRow({
         </AppText>
 
         <View style={styles.qtyControls}>
-          <Pressable onPress={onIncrement} disabled={busy} style={styles.qtyBtn}>
-            <Plus color={colors.textPrimary} size={15} />
+          <Pressable onPress={onIncrement} disabled={busy} style={styles.qtyBtnPlus}>
+            <Plus color={colors.textOnPrimary} size={14} strokeWidth={2.5} />
           </Pressable>
           <AppText weight="bold" style={styles.qtyValue}>
             {toPersianDigits(item.quantity)}
           </AppText>
-          <Pressable onPress={onDecrement} disabled={busy} style={styles.qtyBtn}>
-            <Minus color={colors.textPrimary} size={15} />
+          <Pressable onPress={onDecrement} disabled={busy} style={styles.qtyBtnMinus}>
+            <Minus color={colors.textPrimary} size={14} strokeWidth={2.5} />
           </Pressable>
         </View>
       </View>
@@ -338,17 +338,26 @@ const styles = StyleSheet.create({
   qtyControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    padding: 4,
   },
-  qtyBtn: {
+  qtyBtnPlus: {
     width: 26,
     height: 26,
+    borderRadius: radii.sm,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyBtnMinus: {
+    width: 26,
+    height: 26,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceHighlight,
     alignItems: 'center',
     justifyContent: 'center',
   },

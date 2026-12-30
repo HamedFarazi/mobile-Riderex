@@ -19,7 +19,11 @@ export function ProductCard({ product, style }: ProductCardProps) {
   const { finalPrice, compareAtPrice, discountPercent } = getProductPricing(product);
   const available = isProductAvailable(product);
   const title = product.name || product.title || 'محصول رایدرکس';
-  const brandName = product.brand?.name || product.brand?.title;
+  const subLabel =
+    product.category?.name ||
+    product.category?.title ||
+    product.brand?.name ||
+    product.brand?.title;
 
   return (
     <Pressable
@@ -33,7 +37,12 @@ export function ProductCard({ product, style }: ProductCardProps) {
     >
       <View style={styles.imageContainer}>
         {coverUrl ? (
-          <Image source={{ uri: coverUrl }} style={styles.image} contentFit="cover" transition={200} />
+          <Image
+            source={{ uri: coverUrl }}
+            style={styles.image}
+            contentFit="cover"
+            transition={200}
+          />
         ) : (
           <View style={styles.imagePlaceholder}>
             <Package color={colors.textMuted} size={28} />
@@ -58,13 +67,13 @@ export function ProductCard({ product, style }: ProductCardProps) {
       </View>
 
       <View style={styles.body}>
-        {brandName ? (
-          <AppText color={colors.textMuted} style={styles.brand} numberOfLines={1}>
-            {brandName}
+        {subLabel ? (
+          <AppText color={colors.textMuted} style={styles.subLabel} numberOfLines={1}>
+            {subLabel}
           </AppText>
         ) : null}
 
-        <AppText weight="medium" style={styles.title} numberOfLines={2}>
+        <AppText weight="bold" style={styles.title} numberOfLines={2}>
           {title}
         </AppText>
 
@@ -76,7 +85,7 @@ export function ProductCard({ product, style }: ProductCardProps) {
           ) : null}
           <AppText
             weight="bold"
-            color={available ? colors.primary : colors.textMuted}
+            color={available ? colors.textPrimary : colors.textMuted}
             style={styles.price}
             numberOfLines={1}
           >
@@ -94,15 +103,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radii.lg,
-    overflow: 'hidden',
+    borderRadius: radii.xl,
+    padding: spacing.sm,
+    gap: spacing.sm,
   },
   pressed: {
     opacity: 0.88,
+    transform: [{ scale: 0.985 }],
   },
   imageContainer: {
-    aspectRatio: 1,
+    aspectRatio: 1.05,
     backgroundColor: colors.surfaceElevated,
+    borderRadius: radii.lg,
+    overflow: 'hidden',
     position: 'relative',
   },
   image: {
@@ -124,16 +137,16 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
   },
   discountText: {
-    fontSize: 11,
+    fontSize: 10,
   },
   outOfStockOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(11, 11, 13, 0.65)',
+    backgroundColor: 'rgba(11, 11, 13, 0.68)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   outOfStockText: {
-    fontSize: 12,
+    fontSize: 11,
     backgroundColor: colors.surfaceElevated,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
@@ -141,12 +154,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   body: {
-    padding: spacing.md,
-    gap: 4,
+    paddingHorizontal: spacing.xs,
+    paddingBottom: spacing.xs,
+    gap: 3,
     flex: 1,
     justifyContent: 'space-between',
   },
-  brand: {
+  subLabel: {
     fontSize: 11,
   },
   title: {
@@ -156,7 +170,10 @@ const styles = StyleSheet.create({
   },
   priceBlock: {
     marginTop: spacing.xs,
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
   },
   comparePrice: {
     fontSize: 11,

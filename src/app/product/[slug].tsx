@@ -3,33 +3,44 @@ import {
   Alert,
   Dimensions,
   FlatList,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { useLocalSearchParams, router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bike, CheckCircle2, Package, ShieldCheck, XCircle } from 'lucide-react-native';
+import {
+  ArrowRight,
+  Bike,
+  CheckCircle2,
+  Package,
+  ShieldCheck,
+  XCircle,
+} from 'lucide-react-native';
 
 import { cartApi } from '@/api/cart.api';
 import { getApiErrorMessage } from '@/api/client';
 import { catalogApi } from '@/api/catalog.api';
-import { useAuthStore } from '@/stores/auth.store';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { ErrorView, LoadingView } from '@/components/ui/StateViews';
+import { useAuthStore } from '@/stores/auth.store';
 import { formatToman, toPersianDigits } from '@/utils/format';
 import { getProductImages, getProductPricing, isProductAvailable } from '@/utils/media';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
+type DetailTab = 'description' | 'specs';
+
 export default function ProductDetailScreen() {
   const { slug = '' } = useLocalSearchParams<{ slug: string }>();
   const [activeSlide, setActiveSlide] = useState(0);
+  const [activeTab, setActiveTab] = useState<DetailTab>('description');
   const queryClient = useQueryClient();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
@@ -93,10 +104,23 @@ export default function ProductDetailScreen() {
 
   return (
     <ScreenContainer edges={['top', 'bottom']}>
-      <ScreenHeader title={title} />
+      {/* Floating Figma-style Top Bar */}
+      <View style={styles.floatingHeader}>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+          style={styles.backSquareBtn}
+          hitSlop={8}
+        >
+          <ArrowRight color={colors.textOnPrimary} size={19} strokeWidth={2.4} />
+        </Pressable>
+        <AppText weight="bold" style={styles.headerTitle} numberOfLines={1}>
+          {title}
+        </AppText>
+        <View style={styles.headerSpacer} />
+      </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Image Gallery */}
+        {/* Hero Image Gallery */}
         <View style={styles.galleryWrapper}>
           {images.length > 0 ? (
             <>
@@ -111,11 +135,7 @@ export default function ProductDetailScreen() {
                   setActiveSlide(index);
                 }}
                 renderItem={({ item }) => (
-                  <Image
-                    source={{ uri: item }}
-                    style={styles.galleryImage}
-                    contentFit="contain"
-                  />
+                  <Image source={{ uri: item }} style={styles.galleryImage} contentFit="contain" />
                 )}
               />
               {images.length > 1 ? (
@@ -136,8 +156,47 @@ export default function ProductDetailScreen() {
           )}
         </View>
 
-        <View style={styles.detailsBody}>
-          {/* Meta Badges */}
+        {/* Rounded-Top Bottom Sheet */}
+        <View style={styles.sheet}>
+          {/* Description / Specification Pill Toggle (Figma-inspired) */}
+          <View style={styles.tabSwitch}>
+            <Pressable
+              onPress={() => setActiveTab('description')}
+              style={[
+                styles.tabBtn,
+                activeTab === 'description' && styles.tabBtnActive,
+              ]}
+            >
+              <AppText
+                weight={activeTab === 'description' ? 'bold' : 'medium'}
+                color={activeTab === 'description' ? colors.primary : colors.textSecondary}
+                style={styles.tabBtnText}
+              >
+                توضیحات
+              </AppText>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setActiveTab('specs')}
+              style={[
+                styles.tabBtn,
+                activeTab === 'specs' && styles.tabBtnActive,
+              ]}
+            >
+              <AppText
+                weight={activeTab === 'specs' ? 'bold' : 'medium'}
+                color={activeTab === 'specs' ? colors.primary : colors.textSecondary}
+                style={styles.tabBtnText}
+              >
+                مشخصات فنی
+              </AppText>
+            </Pressable>
+          </View>
+
+          <AppText weight="bold" style={styles.title}>
+            {title}
+          </AppText>
+
           <View style={styles.metaRow}>
             {brandName ? (
               <View style={styles.metaPill}>
@@ -153,76 +212,68 @@ export default function ProductDetailScreen() {
                 </AppText>
               </View>
             ) : null}
-          </View>
-
-          <AppText weight="bold" style={styles.title}>
-            {title}
-          </AppText>
-
-          <View style={styles.stockRow}>
-            {available ? (
-              <View style={styles.statusInStock}>
-                <CheckCircle2 color={colors.success} size={16} />
-                <AppText weight="medium" color={colors.success} style={styles.statusText}>
-                  موجود در انبار رایدرکس
-                </AppText>
-              </View>
-            ) : (
-              <View style={styles.statusOutStock}>
-                <XCircle color={colors.danger} size={16} />
-                <AppText weight="medium" color={colors.danger} style={styles.statusText}>
-                  ناموجود
-                </AppText>
-              </View>
-            )}
-            {product.sku ? (
-              <AppText color={colors.textMuted} style={styles.skuText}>
-                کد: {product.sku}
+            <View style={styles.stockPill}>
+              {available ? (
+                <CheckCircle2 color={colors.success} size={14} />
+              ) : (
+                <XCircle color={colors.danger} size={14} />
+              )}
+              <AppText
+                weight="medium"
+                color={available ? colors.success : colors.danger}
+                style={styles.metaPillText}
+              >
+                {available ? 'موجود در انبار' : 'ناموجود'}
               </AppText>
-            ) : null}
+            </View>
           </View>
 
-          {/* Compatible Motorcycle Models */}
-          {models.length > 0 ? (
-            <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Bike color={colors.primary} size={18} />
-                <AppText weight="bold" style={styles.cardTitle}>
-                  موتورسیکلت‌های سازگار
+          {activeTab === 'description' ? (
+            <View style={styles.tabContent}>
+              {product.description || product.shortDescription ? (
+                <AppText color={colors.textSecondary} style={styles.description}>
+                  {(product.description || product.shortDescription || '').replace(/<[^>]+>/g, '')}
                 </AppText>
-              </View>
-              <View style={styles.modelsWrap}>
-                {models.map((m, idx) => (
-                  <View key={m.id || idx} style={styles.modelTag}>
-                    <AppText color={colors.textPrimary} style={styles.modelTagText}>
-                      {m.name || m.title}
+              ) : (
+                <AppText color={colors.textMuted} style={styles.description}>
+                  توضیحات تکمیلی برای این محصول ثبت نشده است.
+                </AppText>
+              )}
+
+              {models.length > 0 ? (
+                <View style={styles.modelsBox}>
+                  <View style={styles.cardHeader}>
+                    <Bike color={colors.primary} size={17} />
+                    <AppText weight="bold" style={styles.cardTitle}>
+                      موتورسیکلت‌های سازگار
                     </AppText>
                   </View>
-                ))}
-              </View>
+                  <View style={styles.modelsWrap}>
+                    {models.map((m, idx) => (
+                      <View key={m.id || idx} style={styles.modelTag}>
+                        <AppText color={colors.textPrimary} style={styles.modelTagText}>
+                          {m.name || m.title}
+                        </AppText>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
             </View>
-          ) : null}
-
-          {/* Description */}
-          {product.description || product.shortDescription ? (
-            <View style={styles.card}>
-              <AppText weight="bold" style={styles.cardTitle}>
-                توضیحات محصول
-              </AppText>
-              <AppText color={colors.textSecondary} style={styles.description}>
-                {(product.description || product.shortDescription || '').replace(/<[^>]+>/g, '')}
-              </AppText>
-            </View>
-          ) : null}
-
-          {/* Specifications */}
-          {specsList.length > 0 ? (
-            <View style={styles.card}>
-              <AppText weight="bold" style={styles.cardTitle}>
-                مشخصات فنی
-              </AppText>
-              <View style={styles.specsList}>
-                {specsList.map((spec, idx) => (
+          ) : (
+            <View style={styles.tabContent}>
+              {product.sku ? (
+                <View style={styles.specRow}>
+                  <AppText color={colors.textMuted} style={styles.specLabel}>
+                    کد فنی (SKU)
+                  </AppText>
+                  <AppText weight="medium" style={styles.specValue}>
+                    {product.sku}
+                  </AppText>
+                </View>
+              ) : null}
+              {specsList.length > 0 ? (
+                specsList.map((spec, idx) => (
                   <View key={idx} style={styles.specRow}>
                     <AppText color={colors.textMuted} style={styles.specLabel}>
                       {spec.label}
@@ -231,10 +282,14 @@ export default function ProductDetailScreen() {
                       {spec.value}
                     </AppText>
                   </View>
-                ))}
-              </View>
+                ))
+              ) : (
+                <AppText color={colors.textMuted} style={styles.description}>
+                  مشخصات فنی مجزا برای این کالا ثبت نشده است.
+                </AppText>
+              )}
             </View>
-          ) : null}
+          )}
 
           <View style={styles.guaranteeBox}>
             <ShieldCheck color={colors.success} size={18} />
@@ -245,7 +300,7 @@ export default function ProductDetailScreen() {
         </View>
       </ScrollView>
 
-      {/* Sticky Bottom Add-to-Cart Bar */}
+      {/* Bottom Action Bar */}
       <View style={styles.bottomBar}>
         <View style={styles.priceColumn}>
           {compareAtPrice ? (
@@ -262,7 +317,7 @@ export default function ProductDetailScreen() {
               ) : null}
             </View>
           ) : null}
-          <AppText weight="extraBold" color={colors.primary} style={styles.finalPrice}>
+          <AppText weight="extraBold" color={colors.textPrimary} style={styles.finalPrice}>
             {available ? formatToman(finalPrice) : 'ناموجود'}
           </AppText>
         </View>
@@ -293,18 +348,46 @@ export default function ProductDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  floatingHeader: {
+    height: 58,
+    paddingHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  backSquareBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  headerTitle: {
+    flex: 1,
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  headerSpacer: {
+    width: 40,
+  },
   scrollContent: {
-    paddingBottom: spacing.xxl,
+    flexGrow: 1,
   },
   galleryWrapper: {
     width: SCREEN_WIDTH,
-    height: 300,
-    backgroundColor: colors.surface,
+    height: 270,
     position: 'relative',
   },
   galleryImage: {
     width: SCREEN_WIDTH,
-    height: 300,
+    height: 270,
   },
   imagePlaceholder: {
     flex: 1,
@@ -330,9 +413,40 @@ const styles = StyleSheet.create({
     width: 18,
     backgroundColor: colors.primary,
   },
-  detailsBody: {
-    padding: spacing.lg,
+  sheet: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.xl,
     gap: spacing.lg,
+  },
+  tabSwitch: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  tabBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabBtnActive: {
+    borderColor: colors.primaryBorder,
+    backgroundColor: colors.primaryMuted,
+  },
+  tabBtnText: {
+    fontSize: 13,
+  },
+  title: {
+    fontSize: 18,
+    lineHeight: 28,
   },
   metaRow: {
     flexDirection: 'row',
@@ -340,84 +454,70 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   metaPill: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: spacing.md,
-    paddingVertical: 4,
+    paddingVertical: 5,
+    borderRadius: radii.full,
+  },
+  stockPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5,
     borderRadius: radii.full,
   },
   metaPillText: {
     fontSize: 11,
   },
-  title: {
-    fontSize: 18,
-    lineHeight: 28,
+  tabContent: {
+    gap: spacing.md,
   },
-  stockRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  statusInStock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  statusOutStock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  statusText: {
+  description: {
     fontSize: 13,
+    lineHeight: 24,
   },
-  skuText: {
-    fontSize: 12,
-  },
-  card: {
-    backgroundColor: colors.surface,
+  modelsBox: {
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.lg,
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: spacing.md,
+    gap: spacing.sm,
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   cardTitle: {
-    fontSize: 15,
+    fontSize: 14,
   },
   modelsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   modelTag: {
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderRadius: radii.md,
   },
   modelTagText: {
     fontSize: 12,
   },
-  description: {
-    fontSize: 13,
-    lineHeight: 23,
-  },
-  specsList: {
-    gap: spacing.sm,
-  },
   specRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.borderSubtle,
   },
@@ -442,9 +542,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceElevated,
     borderTopWidth: 1,
     borderTopColor: colors.border,
     gap: spacing.md,

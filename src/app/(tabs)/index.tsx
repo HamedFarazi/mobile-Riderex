@@ -13,13 +13,13 @@ import {
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { Bike, Box, ChevronLeft, Search, X } from 'lucide-react-native';
+import { Bike, Box, ChevronLeft, Layers, Search, X } from 'lucide-react-native';
 
 import { catalogApi } from '@/api/catalog.api';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ProductCard } from '@/components/product/ProductCard';
 import { AppText } from '@/components/ui/AppText';
-import { ErrorView, LoadingView } from '@/components/ui/StateViews';
+import { EmptyView, ErrorView, LoadingView } from '@/components/ui/StateViews';
 import { colors, fonts, radii, spacing } from '@/theme/tokens';
 import { resolveMediaUrl } from '@/utils/media';
 
@@ -30,6 +30,8 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
+  const [selectedModel, setSelectedModel] = useState<string | undefined>(undefined);
 
   const handleSearchSubmit = () => {
     const q = searchText.trim();
@@ -55,8 +57,14 @@ export default function HomeScreen() {
   });
 
   const productsQuery = useQuery({
-    queryKey: ['products', 'home'],
-    queryFn: () => catalogApi.getProducts({ page: 1, limit: 10 }),
+    queryKey: ['products', 'home', selectedCategory ?? 'all', selectedModel ?? 'all'],
+    queryFn: () =>
+      catalogApi.getProducts({
+        page: 1,
+        limit: 12,
+        category: selectedCategory,
+        motorcycleModel: selectedModel,
+      }),
   });
 
   const onRefresh = useCallback(async () => {
@@ -94,7 +102,7 @@ export default function HomeScreen() {
           />
         }
       >
-        {/* Top Brand Header */}
+        {/* Sleek Top Header */}
         <View style={styles.header}>
           <View style={styles.brandRow}>
             <Image
@@ -157,59 +165,128 @@ export default function HomeScreen() {
             <LoadingView message="در حال دریافت محصولات رایدرکس..." />
           </View>
         ) : productsQuery.isError && products.length === 0 ? (
-          <ErrorView
-            message="خطا در ارتباط با سرور رایدرکس"
-            onRetry={onRefresh}
-          />
+          <ErrorView message="خطا در ارتباط با سرور رایدرکس" onRetry={onRefresh} />
         ) : (
           <>
-            {/* Banners Carousel */}
+            {/* Layered Figma-style Hero Banners */}
             {banners.length > 0 ? (
-              <FlatList
-                data={banners}
-                keyExtractor={(item, idx) => item.id ?? String(idx)}
+              <View style={styles.heroWrapper}>
+                <View style={styles.heroBackLayer} />
+                <FlatList
+                  data={banners}
+                  keyExtractor={(item, idx) => item.id ?? String(idx)}
+                  horizontal
+                  pagingEnabled
+                  showsHorizontalScrollIndicator={false}
+                  snapToInterval={BANNER_WIDTH + spacing.md}
+                  decelerationRate="fast"
+                  contentContainerStyle={styles.bannerList}
+                  renderItem={({ item }) => {
+                    const imgUrl = resolveMediaUrl(
+                      item.mobileImageUrl || item.imageUrl || item.image
+                    );
+                    return (
+                      <Pressable
+                        onPress={() => router.push('/catalog/products')}
+                        style={styles.bannerCard}
+                      >
+                        {imgUrl ? (
+                          <Image
+                            source={{ uri: imgUrl }}
+                            style={styles.bannerImage}
+                            contentFit="cover"
+                          />
+                        ) : (
+                          <View style={styles.bannerFallback}>
+                            <AppText weight="bold" style={styles.bannerTitle}>
+                              {item.title || 'فروشگاه رایدرکس'}
+                            </AppText>
+                          </View>
+                        )}
+                        {item.title && imgUrl ? (
+                          <View style={styles.bannerOverlay}>
+                            <AppText weight="bold" style={styles.bannerTitle} numberOfLines={1}>
+                              {item.title}
+                            </AppText>
+                            {item.subtitle ? (
+                              <AppText
+                                color={colors.textSecondary}
+                                style={styles.bannerSub}
+                                numberOfLines={1}
+                              >
+                                {item.subtitle}
+                              </AppText>
+                            ) : null}
+                          </View>
+                        ) : null}
+                      </Pressable>
+                    );
+                  }}
+                />
+              </View>
+            ) : null}
+
+            {/* Floating Category Icon Tiles (Figma style) */}
+            {categories.length > 0 ? (
+              <ScrollView
                 horizontal
-                pagingEnabled
                 showsHorizontalScrollIndicator={false}
-                snapToInterval={BANNER_WIDTH + spacing.md}
-                decelerationRate="fast"
-                contentContainerStyle={styles.bannerList}
-                renderItem={({ item }) => {
-                  const imgUrl = resolveMediaUrl(item.mobileImageUrl || item.imageUrl || item.image);
+                contentContainerStyle={styles.tilesRow}
+              >
+                <Pressable
+                  onPress={() => setSelectedCategory(undefined)}
+                  style={[
+                    styles.categoryTile,
+                    !selectedCategory && styles.categoryTileActive,
+                  ]}
+                >
+                  <Layers
+                    color={!selectedCategory ? colors.textOnPrimary : colors.textSecondary}
+                    size={20}
+                  />
+                  <AppText
+                    weight={!selectedCategory ? 'bold' : 'medium'}
+                    color={!selectedCategory ? colors.textOnPrimary : colors.textSecondary}
+                    style={styles.tileText}
+                  >
+                    همه
+                  </AppText>
+                </Pressable>
+
+                {categories.map((cat) => {
+                  const slug = cat.slug || cat.id;
+                  const active = selectedCategory === slug;
+                  const img = resolveMediaUrl(cat.imageUrl || cat.image);
                   return (
                     <Pressable
-                      onPress={() => router.push('/catalog/products')}
-                      style={styles.bannerCard}
+                      key={cat.id}
+                      onPress={() => setSelectedCategory(active ? undefined : slug)}
+                      style={[styles.categoryTile, active && styles.categoryTileActive]}
                     >
-                      {imgUrl ? (
+                      {img ? (
                         <Image
-                          source={{ uri: imgUrl }}
-                          style={styles.bannerImage}
+                          source={{ uri: img }}
+                          style={styles.tileImage}
                           contentFit="cover"
                         />
                       ) : (
-                        <View style={styles.bannerFallback}>
-                          <AppText weight="bold" style={styles.bannerTitle}>
-                            {item.title || 'فروشگاه رایدرکس'}
-                          </AppText>
-                        </View>
+                        <Layers
+                          color={active ? colors.textOnPrimary : colors.textSecondary}
+                          size={20}
+                        />
                       )}
-                      {item.title && imgUrl ? (
-                        <View style={styles.bannerOverlay}>
-                          <AppText weight="bold" style={styles.bannerTitle} numberOfLines={1}>
-                            {item.title}
-                          </AppText>
-                          {item.subtitle ? (
-                            <AppText color={colors.textSecondary} style={styles.bannerSub} numberOfLines={1}>
-                              {item.subtitle}
-                            </AppText>
-                          ) : null}
-                        </View>
-                      ) : null}
+                      <AppText
+                        weight={active ? 'bold' : 'medium'}
+                        color={active ? colors.textOnPrimary : colors.textSecondary}
+                        style={styles.tileText}
+                        numberOfLines={1}
+                      >
+                        {cat.name || cat.title}
+                      </AppText>
                     </Pressable>
                   );
-                }}
-              />
+                })}
+              </ScrollView>
             ) : null}
 
             {/* Motorcycle Models Quick Filter */}
@@ -217,7 +294,7 @@ export default function HomeScreen() {
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
                   <AppText weight="bold" style={styles.sectionTitle}>
-                    انتخاب بر اساس مدل موتور
+                    مدل موتورسیکلت
                   </AppText>
                 </View>
                 <ScrollView
@@ -225,73 +302,25 @@ export default function HomeScreen() {
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.chipRow}
                 >
-                  {models.map((model) => (
-                    <Pressable
-                      key={model.id}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/catalog/products',
-                          params: {
-                            motorcycleModel: model.slug || model.id,
-                            title: model.name || model.title || '',
-                          },
-                        })
-                      }
-                      style={styles.modelChip}
-                    >
-                      <Bike color={colors.primary} size={15} />
-                      <AppText weight="medium" style={styles.chipText}>
-                        {model.name || model.title}
-                      </AppText>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              </View>
-            ) : null}
-
-            {/* Categories Horizontal */}
-            {categories.length > 0 ? (
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <AppText weight="bold" style={styles.sectionTitle}>
-                    دسته‌بندی‌ها
-                  </AppText>
-                  <Pressable
-                    onPress={() => router.push('/(tabs)/categories')}
-                    style={styles.seeAllBtn}
-                  >
-                    <AppText weight="medium" color={colors.primary} style={styles.seeAllText}>
-                      همه دسته‌ها
-                    </AppText>
-                    <ChevronLeft color={colors.primary} size={16} />
-                  </Pressable>
-                </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chipRow}
-                >
-                  {categories.map((cat) => {
-                    const img = resolveMediaUrl(cat.imageUrl || cat.image);
+                  {models.map((model) => {
+                    const slug = model.slug || model.id;
+                    const active = selectedModel === slug;
                     return (
                       <Pressable
-                        key={cat.id}
-                        onPress={() =>
-                          router.push({
-                            pathname: '/catalog/products',
-                            params: {
-                              category: cat.slug || cat.id,
-                              title: cat.name || cat.title || '',
-                            },
-                          })
-                        }
-                        style={styles.categoryCard}
+                        key={model.id}
+                        onPress={() => setSelectedModel(active ? undefined : slug)}
+                        style={[styles.modelChip, active && styles.modelChipActive]}
                       >
-                        {img ? (
-                          <Image source={{ uri: img }} style={styles.categoryThumb} contentFit="cover" />
-                        ) : null}
-                        <AppText weight="medium" style={styles.categoryName} numberOfLines={2}>
-                          {cat.name || cat.title}
+                        <Bike
+                          color={active ? colors.textOnPrimary : colors.primary}
+                          size={15}
+                        />
+                        <AppText
+                          weight="medium"
+                          color={active ? colors.textOnPrimary : colors.textPrimary}
+                          style={styles.chipText}
+                        >
+                          {model.name || model.title}
                         </AppText>
                       </Pressable>
                     );
@@ -300,14 +329,22 @@ export default function HomeScreen() {
               </View>
             ) : null}
 
-            {/* Latest Products 2-column Grid */}
+            {/* Products Grid */}
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <AppText weight="bold" style={styles.sectionTitle}>
-                  جدیدترین محصولات
+                  {selectedCategory || selectedModel ? 'محصولات فیلترشده' : 'محصولات رایدرکس'}
                 </AppText>
                 <Pressable
-                  onPress={() => router.push('/catalog/products')}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/catalog/products',
+                      params: {
+                        category: selectedCategory,
+                        motorcycleModel: selectedModel,
+                      },
+                    })
+                  }
                   style={styles.seeAllBtn}
                 >
                   <AppText weight="medium" color={colors.primary} style={styles.seeAllText}>
@@ -317,13 +354,22 @@ export default function HomeScreen() {
                 </Pressable>
               </View>
 
-              <View style={styles.productsGrid}>
-                {products.map((product) => (
-                  <View key={product.id || product.slug} style={styles.gridItem}>
-                    <ProductCard product={product} />
-                  </View>
-                ))}
-              </View>
+              {productsQuery.isFetching && products.length === 0 ? (
+                <LoadingView />
+              ) : products.length === 0 ? (
+                <EmptyView
+                  title="محصولی با این فیلتر یافت نشد"
+                  description="فیلتر دیگری را انتخاب کنید."
+                />
+              ) : (
+                <View style={styles.productsGrid}>
+                  {products.map((product) => (
+                    <View key={product.id || product.slug} style={styles.gridItem}>
+                      <ProductCard product={product} />
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
           </>
         )}
@@ -340,7 +386,7 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -353,8 +399,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   brandLogo: {
-    width: 68,
-    height: 42,
+    width: 66,
+    height: 40,
   },
   brandTextCol: {
     gap: 1,
@@ -372,8 +418,13 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.md,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: radii.md,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 5,
   },
   showroomPillText: {
     fontSize: 12,
@@ -381,7 +432,7 @@ const styles = StyleSheet.create({
   searchBar: {
     marginHorizontal: spacing.lg,
     height: 48,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -413,7 +464,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: spacing.md,
     height: 34,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -423,14 +474,30 @@ const styles = StyleSheet.create({
   loadingWrap: {
     minHeight: 320,
   },
+  heroWrapper: {
+    position: 'relative',
+    paddingBottom: 8,
+  },
+  heroBackLayer: {
+    position: 'absolute',
+    bottom: 0,
+    left: spacing.xxl,
+    right: spacing.xxl,
+    height: 24,
+    borderRadius: radii.xl,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    opacity: 0.75,
+  },
   bannerList: {
     paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   bannerCard: {
     width: BANNER_WIDTH,
-    height: 170,
-    borderRadius: radii.lg,
+    height: 176,
+    borderRadius: radii.xl,
     overflow: 'hidden',
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -453,7 +520,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     padding: spacing.md,
-    backgroundColor: 'rgba(11, 11, 13, 0.72)',
+    backgroundColor: 'rgba(11, 11, 13, 0.75)',
   },
   bannerTitle: {
     fontSize: 14,
@@ -461,6 +528,41 @@ const styles = StyleSheet.create({
   bannerSub: {
     fontSize: 11,
     marginTop: 2,
+  },
+  tilesRow: {
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+  },
+  categoryTile: {
+    minWidth: 74,
+    height: 68,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  categoryTileActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  tileImage: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+  },
+  tileText: {
+    fontSize: 11,
+    maxWidth: 76,
+    textAlign: 'center',
   },
   section: {
     gap: spacing.md,
@@ -495,30 +597,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radii.full,
+    borderRadius: radii.md,
+  },
+  modelChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   chipText: {
     fontSize: 12,
-  },
-  categoryCard: {
-    width: 112,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    padding: spacing.sm,
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  categoryThumb: {
-    width: 48,
-    height: 48,
-    borderRadius: radii.sm,
-    backgroundColor: colors.surfaceElevated,
-  },
-  categoryName: {
-    fontSize: 12,
-    textAlign: 'center',
   },
   productsGrid: {
     paddingHorizontal: spacing.lg,

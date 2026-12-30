@@ -7,7 +7,21 @@ import { Home, LayoutGrid, Box, ShoppingBag, User } from 'lucide-react-native';
 import { cartApi } from '@/api/cart.api';
 import { useAuthStore } from '@/stores/auth.store';
 import { toPersianDigits } from '@/utils/format';
-import { colors, fonts } from '@/theme/tokens';
+import { colors, fonts, radii } from '@/theme/tokens';
+
+function TabIcon({
+  focused,
+  children,
+}: {
+  focused: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={[styles.iconPill, focused && styles.iconPillActive]}>
+      {children}
+    </View>
+  );
+}
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
@@ -25,20 +39,20 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.textOnPrimary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 62 + Math.max(insets.bottom, Platform.OS === 'ios' ? 12 : 8),
+          height: 66 + Math.max(insets.bottom, Platform.OS === 'ios' ? 12 : 8),
           paddingTop: 8,
           paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 16 : 10),
         },
         tabBarLabelStyle: {
           fontFamily: fonts.medium,
-          fontSize: 11,
-          marginTop: 2,
+          fontSize: 10,
+          marginTop: 4,
         },
       }}
     >
@@ -46,14 +60,22 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'خانه',
-          tabBarIcon: ({ color, size }) => <Home color={color} size={size} strokeWidth={2.1} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon focused={focused}>
+              <Home color={focused ? colors.textOnPrimary : color} size={19} strokeWidth={2.2} />
+            </TabIcon>
+          ),
         }}
       />
       <Tabs.Screen
         name="categories"
         options={{
-          title: 'دسته‌بندی‌ها',
-          tabBarIcon: ({ color, size }) => <LayoutGrid color={color} size={size} strokeWidth={2.1} />,
+          title: 'دسته‌ها',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon focused={focused}>
+              <LayoutGrid color={focused ? colors.textOnPrimary : color} size={19} strokeWidth={2.2} />
+            </TabIcon>
+          ),
         }}
       />
       <Tabs.Screen
@@ -61,9 +83,9 @@ export default function TabsLayout() {
         options={{
           title: 'نمایشگاه ۳D',
           tabBarIcon: ({ color, focused }) => (
-            <View style={[styles.showroomBadge, focused && styles.showroomBadgeActive]}>
-              <Box color={focused ? colors.textOnPrimary : color} size={20} strokeWidth={2.2} />
-            </View>
+            <TabIcon focused={focused}>
+              <Box color={focused ? colors.textOnPrimary : color} size={19} strokeWidth={2.2} />
+            </TabIcon>
           ),
         }}
       />
@@ -78,14 +100,22 @@ export default function TabsLayout() {
             fontFamily: fonts.bold,
             fontSize: 10,
           },
-          tabBarIcon: ({ color, size }) => <ShoppingBag color={color} size={size} strokeWidth={2.1} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon focused={focused}>
+              <ShoppingBag color={focused ? colors.textOnPrimary : color} size={19} strokeWidth={2.2} />
+            </TabIcon>
+          ),
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'پروفایل',
-          tabBarIcon: ({ color, size }) => <User color={color} size={size} strokeWidth={2.1} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon focused={focused}>
+              <User color={focused ? colors.textOnPrimary : color} size={19} strokeWidth={2.2} />
+            </TabIcon>
+          ),
         }}
       />
     </Tabs>
@@ -93,15 +123,19 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  showroomBadge: {
-    width: 34,
-    height: 30,
-    borderRadius: 10,
+  iconPill: {
+    width: 38,
+    height: 32,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceHighlight,
   },
-  showroomBadgeActive: {
+  iconPillActive: {
     backgroundColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.45,
+    shadowRadius: 8,
+    elevation: 6,
   },
 });
