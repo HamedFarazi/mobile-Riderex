@@ -23,9 +23,9 @@ import { colors, fonts, radii, spacing } from '@/theme/tokens';
 
 const SORT_OPTIONS = [
   { key: 'newest', label: 'جدیدترین' },
-  { key: 'price_asc', label: 'ارزان‌ترین' },
-  { key: 'price_desc', label: 'گران‌ترین' },
-  { key: 'popular', label: 'پرفروش‌ترین' },
+  { key: 'priceAsc', label: 'ارزان‌ترین' },
+  { key: 'priceDesc', label: 'گران‌ترین' },
+  { key: 'title', label: 'بر اساس نام' },
 ] as const;
 
 export default function ProductsListScreen() {

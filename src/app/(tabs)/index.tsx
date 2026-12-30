@@ -82,12 +82,12 @@ export default function HomeScreen() {
   });
 
   const popularQuery = useQuery({
-    queryKey: ['products', 'popular'],
+    queryKey: ['products', 'newest-strip'],
     queryFn: () =>
       catalogApi.getProducts({
         page: 1,
         limit: 8,
-        sort: 'popular',
+        sort: 'newest',
       }),
   });
 
@@ -893,16 +893,14 @@ const styles = StyleSheet.create({
   },
   sliderControls: {
     paddingHorizontal: spacing.lg,
-    flexDirection: 'row',
+    flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
-    direction: 'ltr',
   },
   sliderProgressRow: {
-    flexDirection: 'row',
+    flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: spacing.sm,
-    direction: 'ltr',
   },
   slideNum: {
     fontSize: 12,
