@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { router } from 'expo-router';
 import {
   ChevronLeft,
+  Info,
   LogOut,
   MapPin,
   Package,
@@ -63,6 +64,18 @@ export default function ProfileScreen() {
                 </View>
                 <ChevronLeft color={colors.textMuted} size={18} />
               </Pressable>
+
+              <View style={styles.divider} />
+
+              <Pressable onPress={() => router.push('/about')} style={styles.menuItem}>
+                <View style={styles.menuItemRight}>
+                  <Info color={colors.textSecondary} size={20} />
+                  <AppText weight="medium" style={styles.menuLabel}>
+                    درباره ما
+                  </AppText>
+                </View>
+                <ChevronLeft color={colors.textMuted} size={18} />
+              </Pressable>
             </View>
           </>
         ) : (
@@ -117,6 +130,18 @@ export default function ProfileScreen() {
                 </View>
                 <ChevronLeft color={colors.textMuted} size={18} />
               </Pressable>
+
+              <View style={styles.divider} />
+
+              <Pressable onPress={() => router.push('/about')} style={styles.menuItem}>
+                <View style={styles.menuItemRight}>
+                  <Info color={colors.textSecondary} size={20} />
+                  <AppText weight="medium" style={styles.menuLabel}>
+                    درباره ما
+                  </AppText>
+                </View>
+                <ChevronLeft color={colors.textMuted} size={18} />
+              </Pressable>
             </View>
 
             <Pressable
@@ -146,6 +171,7 @@ const styles = StyleSheet.create({
   content: {
     padding: spacing.lg,
     gap: spacing.lg,
+    paddingBottom: 110,
   },
   pageTitle: {
     fontSize: 20,
