@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from 'react-native-svg';
 import { Heart, Package } from 'lucide-react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Product } from '@/types/api.types';
@@ -37,12 +38,26 @@ export function ProductCard({ product, style }: ProductCardProps) {
       }
       style={({ pressed }) => [styles.card, pressed && styles.pressed, style]}
     >
+      {/* Glassmorphic Specular Sheen Overlay */}
+      <View style={styles.glassSheen} pointerEvents="none">
+        <Svg width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <SvgLinearGradient id="cardGlass" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.14" />
+              <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.03" />
+              <Stop offset="1" stopColor="#0B0F17" stopOpacity="0.22" />
+            </SvgLinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#cardGlass)" />
+        </Svg>
+      </View>
+
       <View style={styles.imageContainer}>
         {coverUrl ? (
           <Image
             source={{ uri: coverUrl }}
             style={styles.image}
-            contentFit="cover"
+            contentFit="contain"
             transition={200}
           />
         ) : (
@@ -70,7 +85,7 @@ export function ProductCard({ product, style }: ProductCardProps) {
           <Heart
             color={liked ? colors.primary : colors.textPrimary}
             fill={liked ? colors.primary : 'transparent'}
-            size={16}
+            size={15}
             strokeWidth={2}
           />
         </Pressable>
@@ -86,7 +101,7 @@ export function ProductCard({ product, style }: ProductCardProps) {
 
       <View style={styles.body}>
         {subLabel ? (
-          <AppText color={colors.textMuted} style={styles.subLabel} numberOfLines={1}>
+          <AppText color={colors.textSecondary} style={styles.subLabel} numberOfLines={1}>
             {subLabel}
           </AppText>
         ) : null}
@@ -102,7 +117,7 @@ export function ProductCard({ product, style }: ProductCardProps) {
             </AppText>
           ) : null}
           <AppText
-            weight="bold"
+            weight="extraBold"
             color={available ? colors.textPrimary : colors.textMuted}
             style={styles.price}
             numberOfLines={1}
@@ -118,12 +133,25 @@ export function ProductCard({ product, style }: ProductCardProps) {
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: 'rgba(34, 40, 52, 0.90)',
+    backgroundColor: 'rgba(53, 63, 84, 0.36)',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
     borderRadius: radii.xl,
     padding: spacing.sm,
     gap: spacing.sm,
+    overflow: 'hidden',
+    position: 'relative',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.28,
+    shadowRadius: 16,
+    elevation: 6,
+    ...(Platform.OS === 'web'
+      ? ({ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } as object)
+      : {}),
+  },
+  glassSheen: {
+    ...StyleSheet.absoluteFill,
   },
   pressed: {
     opacity: 0.88,
@@ -131,9 +159,10 @@ const styles = StyleSheet.create({
   },
   imageContainer: {
     aspectRatio: 1.05,
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: radii.lg,
     overflow: 'hidden',
+    padding: 6,
     position: 'relative',
   },
   image: {
@@ -144,6 +173,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: radii.md,
   },
   discountBadge: {
     position: 'absolute',
@@ -161,10 +192,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing.sm,
     left: spacing.sm,
-    width: 30,
-    height: 30,
+    width: 28,
+    height: 28,
     borderRadius: radii.full,
-    backgroundColor: 'rgba(36, 44, 59, 0.65)',
+    backgroundColor: 'rgba(36, 44, 59, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },
