@@ -1,4 +1,4 @@
-import { Text, TextProps, StyleSheet } from 'react-native';
+import { Platform, Text, TextProps, StyleSheet } from 'react-native';
 import { colors, fonts } from '@/theme/tokens';
 
 type FontWeightVariant = 'regular' | 'medium' | 'bold' | 'extraBold';
@@ -23,7 +23,7 @@ export function AppText({ weight = 'regular', color = colors.textPrimary, style,
 
 const styles = StyleSheet.create({
   base: {
-    textAlign: 'left', // In forced RTL mode, 'left' maps to start (right edge)
+    textAlign: Platform.OS === 'web' ? 'right' : 'left',
     writingDirection: 'rtl',
   },
 });

@@ -25,6 +25,9 @@ if (!I18nManager.isRTL) {
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   document.documentElement.dir = 'rtl';
   document.documentElement.lang = 'fa';
+  if (document.body) {
+    document.body.dir = 'rtl';
+  }
 }
 
 SplashScreen.preventAutoHideAsync().catch(() => {
