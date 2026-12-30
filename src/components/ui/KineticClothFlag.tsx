@@ -27,7 +27,6 @@ const CLOTH_HTML = `<!DOCTYPE html>
       background: transparent;
     }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <canvas id="cloth"></canvas>
@@ -35,23 +34,20 @@ const CLOTH_HTML = `<!DOCTYPE html>
     (() => {
       const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
       const canvas = document.getElementById('cloth');
-      if (!window.THREE || !canvas) return;
+      if (!canvas) return;
 
+      const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false });
+      if (!gl) return;
+
+      // 1. Offscreen 2D texture canvas (1280x800)
       const W = 1280, H = 800;
-      const c = document.createElement('canvas');
-      c.width = W;
-      c.height = H;
-      const x = c.getContext('2d', { willReadFrequently: true });
+      const texCanvas = document.createElement('canvas');
+      texCanvas.width = W;
+      texCanvas.height = H;
+      const x = texCanvas.getContext('2d', { willReadFrequently: true });
 
       let bannerReady = false;
       const bannerImg = new Image();
-      bannerImg.crossOrigin = 'anonymous';
-      bannerImg.onload = () => {
-        bannerReady = true;
-        drawClothTexture();
-        if (tex) tex.needsUpdate = true;
-      };
-      bannerImg.src = ${JSON.stringify(KINETIC_CLOTH_BANNER_DATA_URI)};
 
       function drawClothTexture() {
         if (bannerReady && bannerImg.complete && bannerImg.naturalWidth > 0) {
@@ -74,7 +70,7 @@ const CLOTH_HTML = `<!DOCTYPE html>
         x.strokeStyle = 'rgba(255, 35, 54, 0.4)';
         x.strokeRect(48, 48, W - 96, H - 96);
 
-        // Inner corner brackets
+        // Corner brackets
         const cornerLen = 35;
         x.strokeStyle = '#D90416';
         x.lineWidth = 3;
@@ -83,7 +79,7 @@ const CLOTH_HTML = `<!DOCTYPE html>
         x.beginPath(); x.moveTo(30, H - 30 - cornerLen); x.lineTo(30, H - 30); x.lineTo(30 + cornerLen, H - 30); x.stroke();
         x.beginPath(); x.moveTo(W - 30 - cornerLen, H - 30); x.lineTo(W - 30, H - 30); x.lineTo(W - 30, H - 30 - cornerLen); x.stroke();
 
-        // Weave overlay
+        // Carbon weave overlay
         x.globalAlpha = 0.65;
         for (let yy = 0; yy < H; yy += 3) {
           x.strokeStyle = 'rgba(255,255,255,0.015)';
@@ -96,65 +92,137 @@ const CLOTH_HTML = `<!DOCTYPE html>
           x.beginPath(); x.moveTo(xx + 0.5, 0); x.lineTo(xx + 0.5, H); x.stroke();
         }
         x.globalAlpha = 1;
-
-        // Fabric slub noise
-        const id = x.getImageData(0, 0, W, H), d = id.data;
-        for (let i = 0; i < d.length; i += 4) {
-          const n = (Math.random() * 2 - 1) * 4;
-          d[i] += n; d[i + 1] += n; d[i + 2] += n;
-        }
-        x.putImageData(id, 0, 0);
       }
 
+      const glTex = gl.createTexture();
+      function uploadTexture() {
+        gl.bindTexture(gl.TEXTURE_2D, glTex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texCanvas);
+      }
+
+      bannerImg.onload = () => {
+        bannerReady = true;
+        drawClothTexture();
+        uploadTexture();
+      };
+      bannerImg.src = ${JSON.stringify(KINETIC_CLOTH_BANNER_DATA_URI)};
       drawClothTexture();
-      const tex = new THREE.CanvasTexture(c);
-      tex.anisotropy = 4;
-      tex.colorSpace = THREE.SRGBColorSpace;
+      uploadTexture();
 
-      const scene = new THREE.Scene();
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-      renderer.setClearColor(0x000000, 0);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      let camera;
+      // 2. WebGL Shaders (Ambient + Key + Crimson Rim)
+      const vsSource = \`
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec2 aUv;
+        uniform mat4 uProj;
+        uniform mat4 uView;
+        varying vec3 vNorm;
+        varying vec2 vUv;
+        void main() {
+          vNorm = aNorm;
+          vUv = aUv;
+          gl_Position = uProj * uView * vec4(aPos, 1.0);
+        }
+      \`;
 
+      const fsSource = \`
+        precision mediump float;
+        uniform sampler2D uMap;
+        varying vec3 vNorm;
+        varying vec2 vUv;
+        void main() {
+          vec3 n = normalize(vNorm);
+          if (!gl_FrontFacing) n = -n;
+          vec3 keyDir = normalize(vec3(-3.0, 3.5, 3.2));
+          vec3 rimDir = normalize(vec3(3.0, -1.5, 2.0));
+          float keyDiff = max(dot(n, keyDir), 0.0);
+          float rimDiff = max(dot(n, rimDir), 0.0);
+          vec3 texCol = texture2D(uMap, vUv).rgb;
+          vec3 light = vec3(0.85) + vec3(1.0, 0.93, 0.87) * (0.95 * keyDiff) + vec3(0.85, 0.02, 0.09) * (0.45 * rimDiff);
+          vec3 col = texCol * light;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      \`;
+
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSource));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSource));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      // 3. Cloth Grid (40x26)
       const BW = 4.4, BH = 2.75;
       const GX = 40, GY = 26;
-      const geo = new THREE.PlaneGeometry(BW, BH, GX, GY);
-      const mat = new THREE.MeshPhongMaterial({
-        map: tex,
-        side: THREE.DoubleSide,
-        shininess: 6,
-        specular: 0x161c22,
-        color: 0xffffff,
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      scene.add(mesh);
-
-      // Lighting
-      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-      const key = new THREE.DirectionalLight(0xffeedd, 0.95);
-      key.position.set(-3, 3.5, 3.2);
-      scene.add(key);
-      const rim = new THREE.DirectionalLight(0xd90416, 0.45);
-      rim.position.set(3, -1.5, 2.0);
-      scene.add(rim);
-
-      // Verlet Physics
-      const pos = geo.attributes.position;
       const N = (GX + 1) * (GY + 1);
-      const cur = new Float32Array(N * 3), prev = new Float32Array(N * 3), rest = new Float32Array(N * 3);
+      const cur = new Float32Array(N * 3);
+      const prev = new Float32Array(N * 3);
+      const rest = new Float32Array(N * 3);
+      const norm = new Float32Array(N * 3);
+      const uvs = new Float32Array(N * 2);
       const pinned = new Uint8Array(N);
 
-      for (let i = 0; i < N; i++) {
-        const ax = pos.getX(i), ay = pos.getY(i), az = 0;
-        cur[i * 3] = prev[i * 3] = rest[i * 3] = ax;
-        cur[i * 3 + 1] = prev[i * 3 + 1] = rest[i * 3 + 1] = ay;
-        cur[i * 3 + 2] = prev[i * 3 + 2] = rest[i * 3 + 2] = az;
+      for (let iy = 0; iy <= GY; iy++) {
+        const v = 1 - iy / GY;
+        const ay = (0.5 - iy / GY) * BH;
+        for (let ix = 0; ix <= GX; ix++) {
+          const i = ix + iy * (GX + 1);
+          const u = ix / GX;
+          const ax = (u - 0.5) * BW;
+          cur[i * 3] = prev[i * 3] = rest[i * 3] = ax;
+          cur[i * 3 + 1] = prev[i * 3 + 1] = rest[i * 3 + 1] = ay;
+          cur[i * 3 + 2] = prev[i * 3 + 2] = rest[i * 3 + 2] = 0;
+          norm[i * 3 + 2] = 1;
+          uvs[i * 2] = u;
+          uvs[i * 2 + 1] = v;
+          if (iy === 0) pinned[i] = 1;
+        }
       }
 
-      for (let ix = 0; ix <= GX; ix++) { pinned[ix] = 1; }
-      const idx = (ix, iy) => ix + iy * (GX + 1);
+      const indices = [];
+      for (let iy = 0; iy < GY; iy++) {
+        for (let ix = 0; ix < GX; ix++) {
+          const a = ix + iy * (GX + 1);
+          const b = a + 1;
+          const c = a + (GX + 1);
+          const d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+      const indexData = new Uint16Array(indices);
 
+      const posBuf = gl.createBuffer();
+      const normBuf = gl.createBuffer();
+      const uvBuf = gl.createBuffer();
+      const idxBuf = gl.createBuffer();
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
+      const aUv = gl.getAttribLocation(prog, 'aUv');
+      gl.enableVertexAttribArray(aUv);
+      gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indexData, gl.STATIC_DRAW);
+
+      const aPos = gl.getAttribLocation(prog, 'aPos');
+      const aNorm = gl.getAttribLocation(prog, 'aNorm');
+      const uProj = gl.getUniformLocation(prog, 'uProj');
+      const uView = gl.getUniformLocation(prog, 'uView');
+
+      // 4. Verlet Physics
+      const idx = (ix, iy) => ix + iy * (GX + 1);
       const restH = BW / GX, restV = BH / GY;
       const GRAV = -3.1, DAMP = 0.985, DT = 0.016;
 
@@ -176,7 +244,6 @@ const CLOTH_HTML = `<!DOCTYPE html>
         const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
         const diff = ((d - rl) / d) * 0.5;
         dx *= diff; dy *= diff; dz *= diff;
-
         const pa = pinned[a], pb = pinned[b];
         if (!pa && !pb) {
           cur[a * 3] += dx; cur[a * 3 + 1] += dy; cur[a * 3 + 2] += dz;
@@ -203,82 +270,123 @@ const CLOTH_HTML = `<!DOCTYPE html>
             }
           }
         }
-
         for (let it = 0; it < 3; it++) {
           for (let iy = 0; iy <= GY; iy++) {
-            for (let ix = 0; ix < GX; ix++) { solve(idx(ix, iy), idx(ix + 1, iy), restH); }
+            for (let ix = 0; ix < GX; ix++) solve(idx(ix, iy), idx(ix + 1, iy), restH);
           }
           for (let iy = 0; iy < GY; iy++) {
-            for (let ix = 0; ix <= GX; ix++) { solve(idx(ix, iy), idx(ix, iy + 1), restV); }
+            for (let ix = 0; ix <= GX; ix++) solve(idx(ix, iy), idx(ix, iy + 1), restV);
           }
         }
-
         for (let ix = 0; ix <= GX; ix++) {
-          const i = ix;
-          cur[i * 3] = rest[i * 3]; cur[i * 3 + 1] = rest[i * 3 + 1]; cur[i * 3 + 2] = rest[i * 3 + 2];
-          prev[i * 3] = rest[i * 3]; prev[i * 3 + 1] = rest[i * 3 + 1]; prev[i * 3 + 2] = rest[i * 3 + 2];
+          cur[ix * 3] = rest[ix * 3]; cur[ix * 3 + 1] = rest[ix * 3 + 1]; cur[ix * 3 + 2] = rest[ix * 3 + 2];
+          prev[ix * 3] = rest[ix * 3]; prev[ix * 3 + 1] = rest[ix * 3 + 1]; prev[ix * 3 + 2] = rest[ix * 3 + 2];
         }
       }
 
-      function commit() {
-        for (let i = 0; i < N; i++) { pos.setXYZ(i, cur[i * 3], cur[i * 3 + 1], cur[i * 3 + 2]); }
-        pos.needsUpdate = true;
-        geo.computeVertexNormals();
+      function computeNormals() {
+        norm.fill(0);
+        for (let i = 0; i < indexData.length; i += 3) {
+          const a = indexData[i] * 3, b = indexData[i + 1] * 3, c = indexData[i + 2] * 3;
+          const ux = cur[b] - cur[a], uy = cur[b + 1] - cur[a + 1], uz = cur[b + 2] - cur[a + 2];
+          const vx = cur[c] - cur[a], vy = cur[c + 1] - cur[a + 1], vz = cur[c + 2] - cur[a + 2];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          norm[a] += nx; norm[a + 1] += ny; norm[a + 2] += nz;
+          norm[b] += nx; norm[b + 1] += ny; norm[b + 2] += nz;
+          norm[c] += nx; norm[c + 1] += ny; norm[c + 2] += nz;
+        }
+        for (let i = 0; i < N; i++) {
+          const j = i * 3;
+          const len = Math.sqrt(norm[j] * norm[j] + norm[j + 1] * norm[j + 1] + norm[j + 2] * norm[j + 2]) || 1;
+          norm[j] /= len; norm[j + 1] /= len; norm[j + 2] /= len;
+        }
       }
 
+      // 5. Camera & Viewport
       let lastW = 0, lastH = 0;
-
       function fit() {
         const rect = canvas.getBoundingClientRect();
-        const w = Math.round(rect.width) || window.innerWidth || document.documentElement.clientWidth || 340;
-        const h = Math.round(rect.height) || window.innerHeight || document.documentElement.clientHeight || 220;
-        if (w <= 10 || h <= 10) return;
-        if (w === lastW && h === lastH && camera) return;
+        const w = Math.round(rect.width) || window.innerWidth || 340;
+        const h = Math.round(rect.height) || window.innerHeight || 230;
+        if (w <= 10 || h <= 10 || (w === lastW && h === lastH)) return;
         lastW = w;
         lastH = h;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(w, h, false);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+
         const aspect = w / h;
-        camera = new THREE.PerspectiveCamera(42, aspect, 0.1, 100);
-        const vFit = (BH / 2) / Math.tan((42 * Math.PI) / 360);
-        const hFit = (BW / 2) / Math.tan((42 * Math.PI) / 360) / aspect;
-        camera.position.set(0, -0.08, Math.max(vFit, hFit) * 1.04);
-        camera.lookAt(0, -0.08, 0);
+        const fov = (42 * Math.PI) / 180;
+        const f = 1 / Math.tan(fov / 2);
+        const near = 0.1, far = 100;
+        const nf = 1 / (near - far);
+        const proj = new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0,
+        ]);
+        gl.uniformMatrix4fv(uProj, false, proj);
+
+        const vFit = (BH / 2) / Math.tan(fov / 2);
+        const hFit = (BW / 2) / Math.tan(fov / 2) / aspect;
+        const camZ = Math.max(vFit, hFit) * 1.04;
+        const view = new Float32Array([
+          1, 0, 0, 0,
+          0, 1, 0, 0,
+          0, 0, 1, 0,
+          0, 0.08, -camZ, 1,
+        ]);
+        gl.uniformMatrix4fv(uView, false, view);
+      }
+
+      function render() {
+        fit();
+        computeNormals();
+
+        gl.enable(gl.DEPTH_TEST);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, cur, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, norm, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(aNorm);
+        gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+
+        gl.drawElements(gl.TRIANGLES, indexData.length, gl.UNSIGNED_SHORT, 0);
       }
 
       window.addEventListener('resize', fit);
-      window.addEventListener('load', fit);
-      if (window.ResizeObserver) {
-        new ResizeObserver(() => fit()).observe(canvas);
-      }
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(canvas);
       fit();
-      setTimeout(fit, 60);
-      setTimeout(fit, 250);
 
-      let t = 0;
+      let t = 40 * DT;
       let raf = 0;
       let running = false;
 
       function loop() {
         if (!running) return;
-        fit();
         t += DT;
         step(t);
-        commit();
-        if (camera) renderer.render(scene, camera);
+        render();
         raf = requestAnimationFrame(loop);
       }
 
-      function start() { if (running) return; running = true; raf = requestAnimationFrame(loop); }
+      function start() { if (!running) { running = true; raf = requestAnimationFrame(loop); } }
       function stop() { running = false; cancelAnimationFrame(raf); }
 
       if (reduce) {
         for (let s = 0; s < 220; s++) step(s * DT);
-        commit();
-        if (camera) renderer.render(scene, camera);
+        render();
       } else {
         for (let s = 0; s < 40; s++) step(s * DT);
-        t = 40 * DT;
+        render();
         start();
         document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
       }
