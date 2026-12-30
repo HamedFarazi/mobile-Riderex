@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import { Image } from 'expo-image';
 import {
   ChevronLeft,
   Info,
@@ -15,12 +16,20 @@ import { Button } from '@/components/ui/Button';
 import { RiderexEmblem } from '@/components/ui/RiderexEmblem';
 import { useAuthStore } from '@/stores/auth.store';
 import { toPersianDigits } from '@/utils/format';
+import { resolveMediaUrl } from '@/utils/media';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 export default function ProfileScreen() {
   const { user, isAuthenticated, isHydrated, isLoggingOut, logout } = useAuthStore();
 
-  const displayName = user?.name || user?.fullName || 'کاربر رایدرکس';
+  const joinedName = [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim();
+  const phoneDisplay = user?.phoneNumber || user?.phone || '';
+  const displayName =
+    joinedName ||
+    user?.name ||
+    user?.fullName ||
+    (phoneDisplay ? toPersianDigits(phoneDisplay) : 'کاربر رایدرکس');
+  const avatarUri = user?.avatar ? resolveMediaUrl(user.avatar) : null;
 
   return (
     <ScreenContainer>
@@ -81,15 +90,19 @@ export default function ProfileScreen() {
           <>
             <View style={styles.userCard}>
               <View style={styles.avatarCircle}>
-                <UserIcon color={colors.primary} size={28} />
+                {avatarUri ? (
+                  <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" />
+                ) : (
+                  <UserIcon color={colors.primary} size={28} />
+                )}
               </View>
               <View style={styles.userInfo}>
                 <AppText weight="bold" style={styles.userName}>
                   {displayName}
                 </AppText>
-                {user?.phone ? (
+                {phoneDisplay ? (
                   <AppText color={colors.textSecondary} style={styles.userPhone}>
-                    {toPersianDigits(user.phone)}
+                    {toPersianDigits(phoneDisplay)}
                   </AppText>
                 ) : null}
               </View>
@@ -205,6 +218,11 @@ const styles = StyleSheet.create({
     borderColor: colors.primaryBorder,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
   },
   guestTitle: {
     fontSize: 17,

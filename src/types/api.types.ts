@@ -1,8 +1,13 @@
 export interface AuthUser {
   id: string;
+  firstName?: string;
+  lastName?: string;
   name?: string;
   fullName?: string;
+  phoneNumber?: string;
   phone?: string;
+  nationalCode?: string;
+  avatar?: string;
   email?: string;
   role?: string;
   createdAt?: string;
