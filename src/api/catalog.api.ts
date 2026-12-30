@@ -80,11 +80,11 @@ export const catalogApi = {
     const cleanParams: Record<string, string | number> = {};
     if (params.page) cleanParams.page = params.page;
     if (params.limit) cleanParams.limit = params.limit;
-    if (params.search?.trim()) cleanParams.search = params.search.trim();
-    if (params.category) cleanParams.category = params.category;
-    if (params.brand) cleanParams.brand = params.brand;
-    if (params.motorcycleModel) cleanParams.motorcycleModel = params.motorcycleModel;
-    if (params.sort) cleanParams.sort = params.sort;
+    const effectiveSearch = params.search?.trim() || params.motorcycleModel?.trim();
+    if (effectiveSearch) cleanParams.search = effectiveSearch;
+    if (params.category) cleanParams.categorySlug = params.category;
+    if (params.brand) cleanParams.brandSlug = params.brand;
+    if (params.sort) cleanParams.sortBy = params.sort;
 
     const res = await apiClient.get('/products', { params: cleanParams });
     const raw = unwrapResponse<unknown>(res.data);
