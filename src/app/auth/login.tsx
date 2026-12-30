@@ -8,8 +8,10 @@ import {
   View,
 } from 'react-native';
 import { Link, router } from 'expo-router';
+import { toast } from 'sonner-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -48,12 +50,15 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await authApi.sendOtp(normalizedPhone);
+      toast.success('کد تایید ارسال شد');
       router.push({
         pathname: '/auth/otp',
         params: { phone: normalizedPhone },
       });
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      const msg = getApiErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -71,9 +76,12 @@ export default function LoginScreen() {
     try {
       const res = await authApi.login({ phone: normalizedPhone, password });
       await setSession(res);
+      toast.success('با موفقیت وارد شدید');
       router.replace('/(tabs)/profile');
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      const msg = getApiErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -176,11 +184,7 @@ export default function LoginScreen() {
             ) : null}
 
             {error ? (
-              <View style={styles.errorBox}>
-                <AppText color={colors.danger} style={styles.errorText}>
-                  {error}
-                </AppText>
-              </View>
+              <AlertBanner message={error} onDismiss={() => setError(null)} />
             ) : null}
 
             <Button
@@ -296,16 +300,6 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.lg,
-  },
-  errorBox: {
-    backgroundColor: colors.dangerMuted,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.35)',
-    borderRadius: radii.md,
-    padding: spacing.md,
-  },
-  errorText: {
-    fontSize: 13,
   },
   submitBtn: {
     marginTop: spacing.xs,

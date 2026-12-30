@@ -8,8 +8,10 @@ import {
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { toast } from 'sonner-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -51,9 +53,12 @@ export default function OtpVerifyScreen() {
     try {
       const res = await authApi.verifyOtp({ phone, code: cleanCode });
       await setSession(res);
+      toast.success('خوش آمدید');
       router.replace('/(tabs)/profile');
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      const msg = getApiErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -66,8 +71,11 @@ export default function OtpVerifyScreen() {
     try {
       await authApi.sendOtp(phone);
       setSecondsLeft(RESEND_SECONDS);
+      toast.success('کد تایید مجدداً ارسال شد');
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      const msg = getApiErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
     } finally {
       setResending(false);
     }
@@ -109,11 +117,7 @@ export default function OtpVerifyScreen() {
           />
 
           {error ? (
-            <View style={styles.errorBox}>
-              <AppText color={colors.danger} style={styles.errorText}>
-                {error}
-              </AppText>
-            </View>
+            <AlertBanner message={error} onDismiss={() => setError(null)} />
           ) : null}
 
           <Button title="تایید و ورود" loading={loading} onPress={handleVerify} />
@@ -160,16 +164,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: 8,
     fontSize: 20,
-  },
-  errorBox: {
-    backgroundColor: colors.dangerMuted,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.35)',
-    borderRadius: radii.md,
-    padding: spacing.md,
-  },
-  errorText: {
-    fontSize: 13,
   },
   resendRow: {
     alignItems: 'center',

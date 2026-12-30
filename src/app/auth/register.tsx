@@ -8,8 +8,10 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { toast } from 'sonner-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 import { AppText } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -53,9 +55,12 @@ export default function RegisterScreen() {
         password,
       });
       await setSession(res);
+      toast.success('حساب کاربری با موفقیت ایجاد شد');
       router.replace('/(tabs)/profile');
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      const msg = getApiErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -109,11 +114,7 @@ export default function RegisterScreen() {
             />
 
             {error ? (
-              <View style={styles.errorBox}>
-                <AppText color={colors.danger} style={styles.errorText}>
-                  {error}
-                </AppText>
-              </View>
+              <AlertBanner message={error} onDismiss={() => setError(null)} />
             ) : null}
 
             <Button title="ایجاد حساب کاربری" loading={loading} onPress={handleRegister} />
@@ -145,16 +146,6 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.lg,
-  },
-  errorBox: {
-    backgroundColor: colors.dangerMuted,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.35)',
-    borderRadius: radii.md,
-    padding: spacing.md,
-  },
-  errorText: {
-    fontSize: 13,
   },
   footer: {
     flexDirection: 'row',
