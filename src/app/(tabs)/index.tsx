@@ -17,13 +17,13 @@ import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from 'reac
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
-  Bike,
   Box,
   ChevronLeft,
   ChevronRight,
   Layers,
   Play,
   Search,
+  Sparkles,
   X,
 } from 'lucide-react-native';
 
@@ -43,7 +43,6 @@ export default function HomeScreen() {
   const [searchText, setSearchText] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
-  const [selectedModel, setSelectedModel] = useState<string | undefined>(undefined);
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
   const bannerListRef = useRef<FlatList<any>>(null);
 
@@ -65,19 +64,13 @@ export default function HomeScreen() {
     queryFn: catalogApi.getCategories,
   });
 
-  const modelsQuery = useQuery({
-    queryKey: ['catalog', 'motorcycle-models'],
-    queryFn: catalogApi.getMotorcycleModels,
-  });
-
   const productsQuery = useQuery({
-    queryKey: ['products', 'home', selectedCategory ?? 'all', selectedModel ?? 'all'],
+    queryKey: ['products', 'home', selectedCategory ?? 'all'],
     queryFn: () =>
       catalogApi.getProducts({
         page: 1,
         limit: 12,
         category: selectedCategory,
-        motorcycleModel: selectedModel,
       }),
   });
 
@@ -96,16 +89,14 @@ export default function HomeScreen() {
     await Promise.all([
       bannersQuery.refetch(),
       categoriesQuery.refetch(),
-      modelsQuery.refetch(),
       productsQuery.refetch(),
       popularQuery.refetch(),
     ]);
     setRefreshing(false);
-  }, [bannersQuery, categoriesQuery, modelsQuery, productsQuery, popularQuery]);
+  }, [bannersQuery, categoriesQuery, productsQuery, popularQuery]);
 
   const banners = bannersQuery.data ?? [];
   const categories = categoriesQuery.data ?? [];
-  const models = modelsQuery.data ?? [];
   const products = productsQuery.data?.items ?? [];
   const popularProducts = popularQuery.data?.items ?? [];
 
@@ -361,7 +352,7 @@ export default function HomeScreen() {
                         }}
                         style={styles.arrowCircleBtn}
                       >
-                        <ChevronRight color={colors.textPrimary} size={16} />
+                        <ChevronLeft color={colors.textPrimary} size={16} />
                       </Pressable>
                       <Pressable
                         onPress={() => {
@@ -371,7 +362,7 @@ export default function HomeScreen() {
                         }}
                         style={styles.arrowCircleBtn}
                       >
-                        <ChevronLeft color={colors.textPrimary} size={16} />
+                        <ChevronRight color={colors.textPrimary} size={16} />
                       </Pressable>
                     </View>
                   </View>
@@ -442,48 +433,31 @@ export default function HomeScreen() {
               </ScrollView>
             ) : null}
 
-            {/* Motorcycle Models Quick Filter */}
-            {models.length > 0 ? (
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <AppText weight="bold" style={styles.sectionTitle}>
-                    مدل موتورسیکلت
+            {/* Interactive 3D Showroom Promo Card */}
+            <Pressable
+              onPress={() => router.push('/(tabs)/showroom')}
+              style={({ pressed }) => [styles.showroomCard, pressed && { opacity: 0.9 }]}
+            >
+              <View style={styles.showroomCardRight}>
+                <View style={styles.showroomIconCircle}>
+                  <Sparkles color={colors.primary} size={20} />
+                </View>
+                <View style={styles.showroomTextCol}>
+                  <AppText weight="bold" style={styles.showroomCardTitle}>
+                    نمایشگاه سه‌بعدی نصب قطعات
+                  </AppText>
+                  <AppText color={colors.textSecondary} style={styles.showroomCardSub}>
+                    قطعات را قبل از خرید به‌صورت ۳D روی موتور بررسی کنید
                   </AppText>
                 </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chipRow}
-                >
-                  {models.map((model) => {
-                    const slug = model.slug || model.id;
-                    const active = selectedModel === slug;
-                    return (
-                      <Pressable
-                        key={model.id}
-                        onPress={() => setSelectedModel(active ? undefined : slug)}
-                        style={[styles.modelChip, active && styles.modelChipActive]}
-                      >
-                        <Bike
-                          color={active ? colors.textOnPrimary : colors.primary}
-                          size={15}
-                        />
-                        <AppText
-                          weight="medium"
-                          color={active ? colors.textOnPrimary : colors.textPrimary}
-                          style={styles.chipText}
-                        >
-                          {model.name || model.title}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
               </View>
-            ) : null}
+              <View style={styles.showroomGoBtn}>
+                <ChevronLeft color={colors.textOnPrimary} size={18} />
+              </View>
+            </Pressable>
 
             {/* Hot Sales / Popular Horizontal Strip (Figma Ecommerce-inspired) */}
-            {popularProducts.length > 0 && !selectedCategory && !selectedModel ? (
+            {popularProducts.length > 0 && !selectedCategory ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
                   <AppText weight="bold" style={styles.sectionTitle}>
@@ -517,7 +491,7 @@ export default function HomeScreen() {
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <AppText weight="bold" style={styles.sectionTitle}>
-                  {selectedCategory || selectedModel ? 'محصولات فیلترشده' : 'محصولات رایدرکس'}
+                  {selectedCategory ? 'محصولات دسته‌بندی' : 'محصولات رایدرکس'}
                 </AppText>
                 <Pressable
                   onPress={() =>
@@ -525,7 +499,6 @@ export default function HomeScreen() {
                       pathname: '/catalog/products',
                       params: {
                         category: selectedCategory,
-                        motorcycleModel: selectedModel,
                       },
                     })
                   }
@@ -788,11 +761,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    direction: 'ltr',
   },
   sliderProgressRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    direction: 'ltr',
   },
   slideNum: {
     fontSize: 12,
@@ -881,27 +856,52 @@ const styles = StyleSheet.create({
   seeAllText: {
     fontSize: 12,
   },
-  chipRow: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.sm,
-  },
-  modelChip: {
+  showroomCard: {
+    marginHorizontal: spacing.lg,
+    backgroundColor: 'rgba(53, 63, 84, 0.42)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    borderRadius: radii.xl,
+    padding: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  showroomCardRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    flex: 1,
+  },
+  showroomIconCircle: {
+    width: 44,
+    height: 44,
     borderRadius: radii.md,
+    backgroundColor: colors.primaryMuted,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  modelChipActive: {
+  showroomTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  showroomCardTitle: {
+    fontSize: 14,
+  },
+  showroomCardSub: {
+    fontSize: 11,
+    lineHeight: 17,
+  },
+  showroomGoBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: radii.md,
     backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  chipText: {
-    fontSize: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   horizontalProductsRow: {
     paddingHorizontal: spacing.lg,
