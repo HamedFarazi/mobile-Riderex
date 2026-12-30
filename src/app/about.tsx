@@ -6,6 +6,7 @@ import { Box, Headphones, ShieldCheck, Truck } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { AppText } from '@/components/ui/AppText';
+import { KineticClothFlag } from '@/components/ui/KineticClothFlag';
 import { resolveMediaUrl } from '@/utils/media';
 import { colors, radii, spacing } from '@/theme/tokens';
 
@@ -184,6 +185,8 @@ export default function AboutScreen() {
               می‌سازند.
             </AppText>
           </View>
+
+          <KineticClothFlag />
 
           <View style={styles.identityDuoRow}>
             <View style={styles.identityConceptBox}>
