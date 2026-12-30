@@ -253,18 +253,25 @@ export interface PaymentInitiateResponse {
 export interface ContactSettings {
   phone?: string;
   supportPhone?: string;
+  primaryPhone?: string;
+  secondaryPhone?: string;
   email?: string;
   address?: string;
   workingHours?: string;
+  workingHoursLine1?: string;
+  workingHoursLine2?: string;
   whatsapp?: string;
   telegram?: string;
 }
 
 export interface FooterSocial {
   id?: string;
+  key?: string;
+  label?: string;
   name?: string;
   title?: string;
   platform?: string;
   url: string;
   icon?: string;
+  enabled?: boolean;
 }
