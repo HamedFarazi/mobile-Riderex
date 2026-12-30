@@ -47,6 +47,9 @@ export interface Banner {
   showButton?: boolean;
   ctaText?: string;
   ctaLink?: string;
+  showIntroButton?: boolean;
+  introButtonText?: string;
+  introMediaUrl?: string;
 }
 
 export interface Category {

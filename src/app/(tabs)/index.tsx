@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   FlatList,
+  Linking,
   Platform,
   Pressable,
   RefreshControl,
@@ -14,7 +15,17 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from 'react-native-svg';
 import { useQuery } from '@tanstack/react-query';
-import { Bike, Box, ChevronLeft, Layers, Search, X } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Bike,
+  Box,
+  ChevronLeft,
+  ChevronRight,
+  Layers,
+  Play,
+  Search,
+  X,
+} from 'lucide-react-native';
 
 import { catalogApi } from '@/api/catalog.api';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
@@ -34,6 +45,7 @@ export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
   const [selectedModel, setSelectedModel] = useState<string | undefined>(undefined);
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
+  const bannerListRef = useRef<FlatList<any>>(null);
 
   const handleSearchSubmit = () => {
     const q = searchText.trim();
@@ -183,10 +195,11 @@ export default function HomeScreen() {
           <ErrorView message="خطا در ارتباط با سرور رایدرکس" onRetry={onRefresh} />
         ) : (
           <>
-            {/* Hero Banners (from riderex.ir heroSlides) */}
+            {/* Website-style Hero Banners (from riderex.ir heroSlides) */}
             {banners.length > 0 ? (
               <View style={styles.heroWrapper}>
                 <FlatList
+                  ref={bannerListRef}
                   data={banners}
                   keyExtractor={(item, idx) => item.id ?? String(idx)}
                   horizontal
@@ -205,13 +218,10 @@ export default function HomeScreen() {
                     const imgUrl = resolveMediaUrl(
                       item.mobileImageUrl || item.imageUrl || item.image
                     );
-                    const headline =
-                      [item.titleLine1, item.titleLine2].filter(Boolean).join(' ') ||
-                      item.title ||
-                      'فروشگاه رایدرکس';
-                    const subline =
-                      [item.subtitleLine1, item.subtitleLine2].filter(Boolean).join(' • ') ||
-                      item.subtitle;
+                    const line1 = item.titleLine1 || item.title || 'فروشگاه رایدرکس';
+                    const line2 = item.titleLine2 || '';
+                    const subline1 = item.subtitleLine1 || item.subtitle || '';
+                    const subline2 = item.subtitleLine2 || '';
 
                     const handleBannerPress = () => {
                       const cta = item.ctaLink || item.link || item.targetUrl || '';
@@ -235,66 +245,135 @@ export default function HomeScreen() {
                             source={{ uri: imgUrl }}
                             style={styles.bannerImage}
                             contentFit="cover"
+                            contentPosition="right center"
                           />
                         ) : (
                           <View style={styles.bannerFallback} />
                         )}
 
+                        {/* Exact 108deg hero-slash light frosted gradient from riderex.ir */}
                         <View style={styles.bannerGradientWrap} pointerEvents="none">
                           <Svg width="100%" height="100%" preserveAspectRatio="none">
                             <Defs>
-                              <SvgLinearGradient id={`heroGrad-${item.id}`} x1="1" y1="0.2" x2="0" y2="0.8">
-                                <Stop offset="0" stopColor="#141821" stopOpacity="0.96" />
-                                <Stop offset="0.45" stopColor="#141821" stopOpacity="0.78" />
-                                <Stop offset="0.75" stopColor="#141821" stopOpacity="0.25" />
-                                <Stop offset="1" stopColor="#141821" stopOpacity="0.05" />
+                              <SvgLinearGradient id={`heroSlash-${item.id}`} x1="0" y1="0.2" x2="1" y2="0.65">
+                                <Stop offset="0" stopColor="#F4F5F8" stopOpacity="0.97" />
+                                <Stop offset="0.33" stopColor="#F4F5F8" stopOpacity="0.91" />
+                                <Stop offset="0.49" stopColor="#F4F5F8" stopOpacity="0.54" />
+                                <Stop offset="0.62" stopColor="#101116" stopOpacity="0.12" />
+                                <Stop offset="1" stopColor="#050507" stopOpacity="0.22" />
                               </SvgLinearGradient>
                             </Defs>
-                            <Rect width="100%" height="100%" fill={`url(#heroGrad-${item.id})`} />
+                            <Rect width="100%" height="100%" fill={`url(#heroSlash-${item.id})`} />
                           </Svg>
                         </View>
 
                         <View style={styles.bannerContent}>
                           {item.eyebrow ? (
-                            <AppText weight="bold" color={colors.primaryLight} style={styles.bannerEyebrow}>
-                              {item.eyebrow}
-                            </AppText>
-                          ) : null}
-                          <AppText weight="extraBold" style={styles.bannerTitle} numberOfLines={2}>
-                            {headline}
-                          </AppText>
-                          {subline ? (
-                            <AppText
-                              color={colors.textSecondary}
-                              style={styles.bannerSub}
-                              numberOfLines={2}
-                            >
-                              {subline}
-                            </AppText>
-                          ) : null}
-                          {item.showButton !== false ? (
-                            <View style={styles.bannerCta}>
-                              <AppText weight="bold" color={colors.textOnPrimary} style={styles.bannerCtaText}>
-                                {item.ctaText || 'مشاهده محصول'}
+                            <View style={styles.eyebrowRow}>
+                              <AppText weight="bold" color="#475569" style={styles.bannerEyebrow}>
+                                {item.eyebrow}
                               </AppText>
+                              <View style={styles.eyebrowLine} />
                             </View>
                           ) : null}
+
+                          <View style={styles.headlineWrap}>
+                            <AppText weight="extraBold" color="#111318" style={styles.bannerTitleLine1} numberOfLines={1}>
+                              {line1}
+                            </AppText>
+                            {line2 ? (
+                              <AppText weight="extraBold" color={colors.primary} style={styles.bannerTitleLine2} numberOfLines={1}>
+                                {line2}
+                              </AppText>
+                            ) : null}
+                          </View>
+
+                          {subline1 || subline2 ? (
+                            <View style={styles.subWrap}>
+                              {subline1 ? (
+                                <AppText weight="medium" color="#2E3440" style={styles.bannerSub} numberOfLines={1}>
+                                  {subline1}
+                                </AppText>
+                              ) : null}
+                              {subline2 ? (
+                                <AppText color="#4B5563" style={styles.bannerSub2} numberOfLines={1}>
+                                  {subline2}
+                                </AppText>
+                              ) : null}
+                            </View>
+                          ) : null}
+
+                          <View style={styles.bannerBtnsCol}>
+                            {item.showButton !== false ? (
+                              <Pressable onPress={handleBannerPress} style={styles.bannerCta}>
+                                <AppText weight="bold" color={colors.textOnPrimary} style={styles.bannerCtaText}>
+                                  {item.ctaText || 'مشاهده محصول'}
+                                </AppText>
+                                <ArrowLeft color={colors.textOnPrimary} size={13} strokeWidth={2.5} />
+                              </Pressable>
+                            ) : null}
+
+                            {item.showIntroButton && item.introMediaUrl ? (
+                              <Pressable
+                                onPress={() => Linking.openURL(item.introMediaUrl!)}
+                                style={styles.introVideoBtn}
+                              >
+                                <View style={styles.playCircle}>
+                                  <Play color="#1F2937" fill="#1F2937" size={8} />
+                                </View>
+                                <AppText weight="bold" color="#1F2937" style={styles.introVideoText}>
+                                  {item.introButtonText || 'ویدیو معرفی'}
+                                </AppText>
+                              </Pressable>
+                            ) : null}
+                          </View>
                         </View>
                       </Pressable>
                     );
                   }}
                 />
+
                 {banners.length > 1 ? (
-                  <View style={styles.bannerDots}>
-                    {banners.map((b, idx) => (
-                      <View
-                        key={b.id || idx}
-                        style={[
-                          styles.bannerDot,
-                          idx === activeBannerIndex && styles.bannerDotActive,
-                        ]}
-                      />
-                    ))}
+                  <View style={styles.sliderControls}>
+                    <View style={styles.sliderProgressRow}>
+                      <AppText weight="extraBold" color={colors.primary} style={styles.slideNum}>
+                        {String(activeBannerIndex + 1).padStart(2, '0')}
+                      </AppText>
+                      <View style={styles.progressTrack}>
+                        <View
+                          style={[
+                            styles.progressFill,
+                            { width: `${((activeBannerIndex + 1) / banners.length) * 100}%` },
+                          ]}
+                        />
+                      </View>
+                      <AppText weight="bold" color={colors.textSecondary} style={styles.slideTotal}>
+                        {String(banners.length).padStart(2, '0')}
+                      </AppText>
+                    </View>
+
+                    <View style={styles.sliderArrows}>
+                      <Pressable
+                        onPress={() => {
+                          const prev = activeBannerIndex > 0 ? activeBannerIndex - 1 : banners.length - 1;
+                          setActiveBannerIndex(prev);
+                          bannerListRef.current?.scrollToIndex({ index: prev, animated: true });
+                        }}
+                        style={styles.arrowCircleBtn}
+                      >
+                        <ChevronRight color={colors.textPrimary} size={16} />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => {
+                          const next = activeBannerIndex < banners.length - 1 ? activeBannerIndex + 1 : 0;
+                          setActiveBannerIndex(next);
+                          bannerListRef.current?.scrollToIndex({ index: next, animated: true });
+                        }}
+                        style={styles.arrowCircleBtn}
+                      >
+                        <ChevronLeft color={colors.textPrimary} size={16} />
+                      </Pressable>
+                    </View>
                   </View>
                 ) : null}
               </View>
@@ -587,10 +666,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   bannerCard: {
-    height: 190,
+    height: 215,
     borderRadius: radii.xl,
     overflow: 'hidden',
-    backgroundColor: colors.surface,
+    backgroundColor: '#101218',
     borderWidth: 1,
     borderColor: colors.border,
     position: 'relative',
@@ -607,50 +686,145 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
   },
   bannerContent: {
-    ...StyleSheet.absoluteFill,
-    padding: spacing.lg,
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: '54%',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     justifyContent: 'center',
-    alignItems: 'flex-start',
-    maxWidth: '68%',
+    alignItems: 'center',
     gap: 5,
   },
-  bannerEyebrow: {
-    fontSize: 10,
-    letterSpacing: 0.8,
+  eyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  bannerTitle: {
+  bannerEyebrow: {
+    fontSize: 9,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+  eyebrowLine: {
+    width: 18,
+    height: 1.5,
+    backgroundColor: colors.primary,
+  },
+  headlineWrap: {
+    alignItems: 'center',
+  },
+  bannerTitleLine1: {
     fontSize: 16,
-    lineHeight: 24,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  bannerTitleLine2: {
+    fontSize: 16,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  subWrap: {
+    alignItems: 'center',
   },
   bannerSub: {
-    fontSize: 11,
-    lineHeight: 18,
+    fontSize: 10,
+    lineHeight: 16,
+    textAlign: 'center',
+  },
+  bannerSub2: {
+    fontSize: 10,
+    lineHeight: 15,
+    textAlign: 'center',
+  },
+  bannerBtnsCol: {
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
   },
   bannerCta: {
-    marginTop: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
-    borderRadius: radii.md,
+    borderRadius: radii.full,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 4,
   },
   bannerCtaText: {
     fontSize: 11,
   },
-  bannerDots: {
+  introVideoBtn: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.16)',
+    backgroundColor: 'rgba(0,0,0,0.05)',
+  },
+  playCircle: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#1F2937',
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    marginTop: spacing.sm,
   },
-  bannerDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.textMuted,
+  introVideoText: {
+    fontSize: 10,
   },
-  bannerDotActive: {
-    width: 18,
+  sliderControls: {
+    paddingHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sliderProgressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  slideNum: {
+    fontSize: 12,
+  },
+  progressTrack: {
+    width: 36,
+    height: 2,
+    backgroundColor: 'rgba(148, 163, 184, 0.45)',
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
     backgroundColor: colors.primary,
+  },
+  slideTotal: {
+    fontSize: 12,
+  },
+  sliderArrows: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  arrowCircleBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tilesRow: {
     paddingHorizontal: spacing.lg,
