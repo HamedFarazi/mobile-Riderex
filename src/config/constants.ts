@@ -1,5 +1,5 @@
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || 'https://riderex.ir/api/v1';
+  process.env.EXPO_PUBLIC_API_URL?.trim() || 'https://riderex.ir/api/v1';
 export const WEB_BASE_URL = 'https://riderex.ir';
 export const APP_SCHEME = 'riderex';
 
