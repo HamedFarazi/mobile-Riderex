@@ -975,7 +975,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   sliderArrows: {
-    flexDirection: 'row',
+    flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: spacing.xs,
   },
