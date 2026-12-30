@@ -76,7 +76,7 @@ export default function HomeScreen() {
     queryFn: () =>
       catalogApi.getProducts({
         page: 1,
-        limit: 24,
+        limit: 100,
         category: selectedCategory,
       }),
   });
