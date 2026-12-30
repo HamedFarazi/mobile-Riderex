@@ -6,19 +6,20 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { Bike, ChevronLeft, Search, Sparkles } from 'lucide-react-native';
+import { Bike, Box, ChevronLeft, Search, X } from 'lucide-react-native';
 
 import { catalogApi } from '@/api/catalog.api';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { ProductCard } from '@/components/product/ProductCard';
 import { AppText } from '@/components/ui/AppText';
 import { ErrorView, LoadingView } from '@/components/ui/StateViews';
-import { colors, radii, spacing } from '@/theme/tokens';
+import { colors, fonts, radii, spacing } from '@/theme/tokens';
 import { resolveMediaUrl } from '@/utils/media';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -26,6 +27,16 @@ const BANNER_WIDTH = SCREEN_WIDTH - spacing.lg * 2;
 
 export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
+  const [searchText, setSearchText] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  const handleSearchSubmit = () => {
+    const q = searchText.trim();
+    router.push({
+      pathname: '/catalog/products',
+      params: q ? { search: q, title: `جستجو: ${q}` } : {},
+    });
+  };
 
   const bannersQuery = useQuery({
     queryKey: ['catalog', 'banners'],
@@ -90,31 +101,55 @@ export default function HomeScreen() {
               style={styles.brandLogo}
               contentFit="contain"
             />
-            <AppText color={colors.textSecondary} style={styles.subtitle}>
-              قطعات و لوازم تخصصی موتورسیکلت
-            </AppText>
+            <View style={styles.brandTextCol}>
+              <AppText weight="bold" style={styles.brandTitle}>
+                رایدرکس
+              </AppText>
+              <AppText color={colors.textMuted} style={styles.subtitle}>
+                قطعات تخصصی موتورسیکلت
+              </AppText>
+            </View>
           </View>
+
           <Pressable
             onPress={() => router.push('/(tabs)/showroom')}
-            style={styles.showroomPill}
+            style={({ pressed }) => [styles.showroomPill, pressed && { opacity: 0.85 }]}
           >
-            <Sparkles color={colors.primary} size={14} />
-            <AppText weight="bold" color={colors.primary} style={styles.showroomPillText}>
+            <Box color={colors.textOnPrimary} size={15} strokeWidth={2.2} />
+            <AppText weight="bold" color={colors.textOnPrimary} style={styles.showroomPillText}>
               نمایشگاه ۳D
             </AppText>
           </Pressable>
         </View>
 
-        {/* Search Trigger Bar */}
-        <Pressable
-          onPress={() => router.push('/catalog/products')}
-          style={styles.searchBar}
-        >
-          <Search color={colors.textMuted} size={18} />
-          <AppText color={colors.textMuted} style={styles.searchPlaceholder}>
-            جستجوی قطعه، برند یا مدل موتور...
-          </AppText>
-        </Pressable>
+        {/* Real Search Input */}
+        <View style={[styles.searchBar, searchFocused && styles.searchBarFocused]}>
+          <Search color={searchFocused ? colors.primary : colors.textMuted} size={18} />
+          <TextInput
+            value={searchText}
+            onChangeText={setSearchText}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
+            onSubmitEditing={handleSearchSubmit}
+            returnKeyType="search"
+            placeholder="جستجوی قطعه، برند یا مدل موتور..."
+            placeholderTextColor={colors.textMuted}
+            style={styles.searchInput}
+          />
+          {searchText.length > 0 ? (
+            <Pressable onPress={() => setSearchText('')} hitSlop={8} style={styles.clearBtn}>
+              <X color={colors.textMuted} size={16} />
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={handleSearchSubmit}
+            style={({ pressed }) => [styles.searchSubmitBtn, pressed && { opacity: 0.85 }]}
+          >
+            <AppText weight="bold" color={colors.textOnPrimary} style={styles.searchSubmitText}>
+              جستجو
+            </AppText>
+          </Pressable>
+        </View>
 
         {isInitialLoading ? (
           <View style={styles.loadingWrap}>
@@ -303,17 +338,29 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.md,
   },
   brandRow: {
-    gap: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flex: 1,
   },
   brandLogo: {
-    width: 112,
-    height: 36,
+    width: 68,
+    height: 42,
+  },
+  brandTextCol: {
+    gap: 1,
+    flex: 1,
+  },
+  brandTitle: {
+    fontSize: 16,
   },
   subtitle: {
     fontSize: 11,
@@ -321,31 +368,55 @@ const styles = StyleSheet.create({
   showroomPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: colors.primaryMuted,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
+    gap: 6,
+    backgroundColor: colors.primary,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radii.full,
+    paddingVertical: 8,
+    borderRadius: radii.md,
   },
   showroomPillText: {
-    fontSize: 11,
+    fontSize: 12,
   },
   searchBar: {
     marginHorizontal: spacing.lg,
-    height: 46,
+    height: 48,
     borderRadius: radii.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: spacing.md,
+    paddingStart: spacing.md,
+    paddingEnd: 6,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  searchPlaceholder: {
+  searchBarFocused: {
+    borderColor: colors.primary,
+  },
+  searchInput: {
+    flex: 1,
+    color: colors.textPrimary,
+    fontFamily: fonts.regular,
     fontSize: 13,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    height: '100%',
+  },
+  clearBtn: {
+    padding: 4,
+  },
+  searchSubmitBtn: {
+    backgroundColor: colors.surfaceHighlight,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    height: 34,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchSubmitText: {
+    fontSize: 12,
   },
   loadingWrap: {
     minHeight: 320,

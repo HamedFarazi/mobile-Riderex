@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { I18nManager, View, StyleSheet } from 'react-native';
+import { I18nManager, Platform, View, StyleSheet } from 'react-native';
 import { Stack, SplashScreen } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,10 +15,14 @@ import {
 import { colors, fonts } from '@/theme/tokens';
 import { useAuthStore } from '@/stores/auth.store';
 
-// Enforce RTL layout for Persian UI
+// Enforce RTL layout for Persian UI (native + web)
 I18nManager.allowRTL(true);
 if (!I18nManager.isRTL) {
   I18nManager.forceRTL(true);
+}
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  document.documentElement.dir = 'rtl';
+  document.documentElement.lang = 'fa';
 }
 
 SplashScreen.preventAutoHideAsync().catch(() => {
