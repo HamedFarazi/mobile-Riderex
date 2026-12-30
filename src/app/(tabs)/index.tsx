@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Modal,
@@ -35,7 +35,7 @@ import { EmptyView, ErrorView, LoadingView } from '@/components/ui/StateViews';
 import { HomeStory } from '@/types/api.types';
 import { colors, fonts, radii, spacing } from '@/theme/tokens';
 import { toPersianDigits } from '@/utils/format';
-import { resolveMediaUrl } from '@/utils/media';
+import { getProductImages, resolveMediaUrl } from '@/utils/media';
 
 export default function HomeScreen() {
   const { width: windowWidth } = useWindowDimensions();
@@ -107,6 +107,22 @@ export default function HomeScreen() {
   const stories = storiesQuery.data ?? [];
   const categories = categoriesQuery.data ?? [];
   const rawProducts = productsQuery.data?.items ?? [];
+  const categoryThumbCache = useRef<Record<string, string>>({});
+  const categoryThumbMap = useMemo(() => {
+    const next = { ...categoryThumbCache.current };
+    for (const p of rawProducts) {
+      const catId = p.category?.id;
+      const catSlug = p.category?.slug;
+      const firstImg = getProductImages(p)[0];
+      if (firstImg) {
+        if (catId && !next[catId]) next[catId] = firstImg;
+        if (catSlug && !next[catSlug]) next[catSlug] = firstImg;
+      }
+    }
+    categoryThumbCache.current = next;
+    return next;
+  }, [rawProducts]);
+
   const products = [...rawProducts].sort(
     (a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured))
   );
@@ -372,7 +388,10 @@ export default function HomeScreen() {
                   {categories.map((cat, idx) => {
                     const slug = cat.slug || cat.id;
                     const active = selectedCategory === slug;
-                    const img = resolveMediaUrl(cat.imageUrl || cat.image);
+                    const img =
+                      resolveMediaUrl(cat.imageUrl || cat.image) ||
+                      categoryThumbMap[cat.id] ||
+                      (cat.slug ? categoryThumbMap[cat.slug] : undefined);
                     const catName = cat.name || cat.title || 'دسته‌بندی';
                     const numLabel = String(idx + 1).padStart(2, '0');
 
@@ -420,7 +439,7 @@ export default function HomeScreen() {
                             <AppText weight="extraBold" style={styles.garageTitle} numberOfLines={1}>
                               {catName}
                             </AppText>
-                            <AppText color={colors.textSecondary} style={styles.garageCountText}>
+                            <AppText color="rgba(255,255,255,0.78)" style={styles.garageCountText}>
                               {toPersianDigits(cat.productCount ?? 0)} محصول
                             </AppText>
                           </View>
